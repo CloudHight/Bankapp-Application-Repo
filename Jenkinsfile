@@ -650,6 +650,8 @@ def rollback(String envName, String appUrl, Map previous, String reason) {
         }
     }
 
+    // With no previous release these are empty, and withEnv drops empty variables
+    // completely, so the Python below reads them with e.get() (missing -> None).
     def restoredRef = previous ? previous.imageRef : ''
     def restoredRelease = previous ? previous.releaseId : ''
     withEnv(["DEPLOY_ENV=${envName}", "RB_REASON=${reason}", "RB_RESULT=${result}",
@@ -665,8 +667,8 @@ json.dump({
     "reason":                 e["RB_REASON"],
     "failed_release_id":      e["RELEASE_ID"],
     "failed_image_ref":       e["IMAGE_REF"],
-    "restored_release_id":    e["RB_RESTORED_RELEASE"] or None,
-    "restored_image_ref":     e["RB_RESTORED_REF"] or None,
+    "restored_release_id":    e.get("RB_RESTORED_RELEASE") or None,
+    "restored_image_ref":     e.get("RB_RESTORED_REF") or None,
     "health_timeout_seconds": int(e["HEALTH_TRIES"]) * 10,
     "rollback_started_at":    e["RB_STARTED"],
     "rollback_finished_at":   datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
