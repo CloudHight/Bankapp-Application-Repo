@@ -1,0 +1,46 @@
+// Safe first-run pipeline: checkout, compile/test, and archive the JAR.
+// It deliberately has no SonarQube, Nexus, AWS deployment, or credentials dependency.
+pipeline {
+    agent any
+
+    tools {
+        maven 'maven'
+        jdk 'java'
+    }
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        timeout(time: 15, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Build and test') {
+            steps {
+                sh 'mvn -B -Dstyle.color=never clean verify'
+            }
+        }
+
+        stage('Archive JAR') {
+            steps {
+                archiveArtifacts artifacts: 'target/bankapp.jar', fingerprint: true
+            }
+        }
+    }
+
+    post {
+        always {
+            junit testResults: 'target/surefire-reports/*.xml', allowEmptyResults: false
+        }
+        success {
+            echo 'Smoke pipeline passed: source checkout, Maven build, tests, and artifact archive.'
+        }
+    }
+}
