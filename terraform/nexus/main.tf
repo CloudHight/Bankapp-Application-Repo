@@ -2,9 +2,8 @@
 resource "aws_instance" "nexus" {
   ami                         = "ami-07e2228b15c924cbb"
   instance_type               = "t2.large"
-  associate_public_ip_address = true
   vpc_security_group_ids      = [aws_security_group.nexus_sg.id]
-  subnet_id                   = var.subnet_id
+  subnet_id                   = data.terraform_remote_state.network.outputs.private_subnet_ids[0]
   key_name                    = var.keypair
   user_data                   = file("userdata.sh")
    
@@ -17,14 +16,14 @@ resource "aws_instance" "nexus" {
 resource "aws_security_group" "nexus_sg" {
   name = "${var.name}-nexus-sg"
   description = "nexus-sg"
-  vpc_id = var.vpc_id
+  vpc_id = data.terraform_remote_state.network.outputs.vpc_id
 
   ingress {   
     description = "ssh-port"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    security_groups = [data.terraform_remote_state.network.outputs.bastion_security_group_id]
   }
 
   ingress {
@@ -32,7 +31,7 @@ resource "aws_security_group" "nexus_sg" {
     from_port   = 8081
     to_port     = 8081
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = ["10.11.0.0/16"]
   }
 
   ingress {
@@ -40,23 +39,7 @@ resource "aws_security_group" "nexus_sg" {
     from_port   = 8085
     to_port     = 8085
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    description = "httpsport"
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-ingress {
-    description = "httpport"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = ["10.11.0.0/16"]
   }
 
   egress {
