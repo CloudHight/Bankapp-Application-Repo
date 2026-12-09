@@ -21,7 +21,7 @@
 //
 // CT-46 Automated rollback:
 //   - Before each deploy, the previous healthy release is read from SSM Parameter Store
-//     (${LAST_GOOD_PARAM_PREFIX}/<env>/last-good) and archived as previous-<env>.json. Parameter Store
+//     (/19thoct/bankapp/<env>/last-good) and archived as previous-<env>.json. Parameter Store
 //     survives the nightly rebuild; Jenkins build history does not.
 //   - After a deploy passes its checks, the new release is saved there as the new last-good
 //   - After the deploy, /actuator/health/readiness must report UP within HEALTH_TRIES x 10 seconds
@@ -30,12 +30,13 @@
 //     again, recorded in rollback-<env>.json, and the build is marked FAILED
 //
 
-// Deployment is disabled by default. When a Team11 deployment controller is available,
-// enable it explicitly and supply its Name tag, script bucket prefix, database naming,
-// release parameter prefix, and stage/prod URLs as build parameters. No external deployment
-// controller or environment resources are referenced by default. Jenkins sends the deployment command
-// through SSM Run Command; the controller runs Ansible, and target hosts read their own
-// secrets from Secrets Manager. Jenkins only passes secret names, never secret values.
+// Deploy is done by Ansible on the 19thoct Ansible server, started through SSM Run Command
+// (Jenkins has no SSH access to the app servers). The playbook deploy-bankapp.yml (Terraform
+// repo, uploaded to the scripts bucket) pulls the image this pipeline pushed and (re)runs it on
+// the Docker hosts found by the stage.aws_ec2.yml / prod.aws_ec2.yml dynamic inventory. Nexus and DB credentials
+// are read from Secrets Manager on the target hosts; Jenkins only passes the secret names, never the values.
+// CT-62: the app logs in to MySQL as bankapp_app (19thoct/bankapp/<env>/db-app) and Flyway as bankapp_migrate
+// (19thoct/bankapp/<env>/db-migrate). The Docker hosts can no longer read the RDS master secret (CT-56).
 //
 // Requires on the Jenkins agent: JDK 17, Maven, docker CLI, trivy, aws CLI, python3, curl
 // (ZAP runs from the ghcr.io/zaproxy/zaproxy image; the agent must reach STAGE_APP_URL).
@@ -62,50 +63,29 @@ pipeline {
         timeout(time: 45, unit: 'MINUTES')
     }
 
-    parameters {
-        booleanParam(
-            name: 'DEPLOY_ENABLED',
-            defaultValue: false,
-            description: 'Enable only after the Team11 deployment controller and endpoints are configured.'
-        )
-        string(name: 'DEPLOYMENT_CONTROLLER_NAME', defaultValue: '',
-               description: 'Name tag of the future Team11 deployment controller.')
-        string(name: 'DEPLOYMENT_SCRIPTS_BUCKET_PREFIX', defaultValue: '',
-               description: 'S3 bucket prefix for the Team11 Ansible scripts, without the account suffix.')
-        string(name: 'DB_INSTANCE_PREFIX', defaultValue: '',
-               description: 'Team11 RDS instance prefix, for example team11-bankapp-db.')
-        string(name: 'DB_SECRET_PREFIX', defaultValue: '',
-               description: 'Secrets Manager prefix for Team11 database credentials.')
-        string(name: 'LAST_GOOD_PARAM_PREFIX', defaultValue: '',
-               description: 'SSM parameter prefix for Team11 last-known-good release state.')
-        string(name: 'STAGE_APP_URL', defaultValue: '',
-               description: 'HTTPS URL of the future Team11 stage environment.')
-        string(name: 'PROD_APP_URL', defaultValue: '',
-               description: 'HTTPS URL of the future Team11 production environment.')
-    }
-
     environment {
         SONARQUBE_ENV         = 'sonarqube'              // Manage Jenkins > System > SonarQube servers
         MAVEN_SETTINGS        = 'nexus-maven-settings'   // Config File Provider managed file id
-        NEXUS_DOCKER_REGISTRY = 'nexus.everythingops.io:8085' // Nexus docker-hosted registry
+        NEXUS_DOCKER_REGISTRY = 'nexus.everythingops.io:8085' // Nexus docker-hosted registry (terraform output nexus_registry)
         NEXUS_DOCKER_CREDS    = 'nexus-cred'
         IMAGE_NAME            = 'bankapp'
         TRIVY_SEVERITY        = 'HIGH,CRITICAL'
         TRIVY_CACHE_DIR       = '/var/lib/jenkins/trivy-cache'   // persists across cleanWs()
         DC_FAIL_CVSS          = '7'                      // Dependency-Check: fail on CVSS 7.0+ (HIGH and CRITICAL)
 
-        AWS_REGION                 = 'eu-west-3'
-        DEPLOYMENT_CONTROLLER_NAME = "${params.DEPLOYMENT_CONTROLLER_NAME}"
-        SCRIPTS_BUCKET_PREFIX      = "${params.DEPLOYMENT_SCRIPTS_BUCKET_PREFIX}"
-        DB_INSTANCE_PREFIX         = "${params.DB_INSTANCE_PREFIX}"
-        DB_SECRET_PREFIX           = "${params.DB_SECRET_PREFIX}"
-        STAGE_APP_URL              = "${params.STAGE_APP_URL}"
-        PROD_APP_URL               = "${params.PROD_APP_URL}"
-        ZAP_IMAGE                  = 'ghcr.io/zaproxy/zaproxy:stable'
+        // Deploy targets, looked up at deploy time (no IPs or endpoints hard-coded)
+        AWS_REGION            = 'eu-west-3'
+        ANSIBLE_SERVER_NAME   = '19thoct-ansible'        // Name tag of the Ansible server
+        SCRIPTS_BUCKET_PREFIX = '19thoct-ansible-scripts' // + "-<account id>": holds deploy-bankapp.yml
+        NVD_API_KEY            = credentials('nvd-key')  // required: the build stops if this credential is missing
+        // DAST - URL of the app as deployed on the stage hosts
+        STAGE_APP_URL         = 'https://stage.everythingops.io'   // stage ALB (TLS on 443; 8080 is not exposed)
+        ZAP_IMAGE             = 'ghcr.io/zaproxy/zaproxy:stable'
 
         // CT-46 rollback
-        HEALTH_TRIES           = '30'   // health check timeout: 30 checks x 10 seconds = 5 minutes
-        LAST_GOOD_PARAM_PREFIX = "${params.LAST_GOOD_PARAM_PREFIX}"
+        HEALTH_TRIES          = '30'   // health check timeout: 30 checks x 10 seconds = 5 minutes
+        PROD_APP_URL          = 'https://prod.everythingops.io'   // prod ALB (TLS on 443): prod health check + rollback (CT-46)
+        LAST_GOOD_PARAM_PREFIX = '/19thoct/bankapp'   // + /<env>/last-good in SSM Parameter Store
     }
 
     stages {
@@ -134,17 +114,6 @@ pipeline {
 
                     echo "RELEASE_ID=${env.RELEASE_ID}"
                     echo "GIT_COMMIT=${env.GIT_COMMIT_FULL}"
-                }
-            }
-        }
-
-        stage('Validate deployment settings') {
-            when {
-                expression { return params.DEPLOY_ENABLED }
-            }
-            steps {
-                script {
-                    requireDeploymentConfig()
                 }
             }
         }
@@ -201,17 +170,15 @@ pipeline {
                 // Security gate: fails on CVSS >= DC_FAIL_CVSS. Approved exceptions
                 // live in security/dependency-check-suppressions.xml and stop applying
                 // on their expiry date.
-                withCredentials([string(credentialsId: 'nvd-key', variable: 'NVD_API_KEY')]) {
-                    withCredentials([usernamePassword(credentialsId: env.NEXUS_DOCKER_CREDS,
-                                                      usernameVariable: 'NX_USER', passwordVariable: 'NX_PASS')]) {
-                        configFileProvider([configFile(fileId: "${MAVEN_SETTINGS}", variable: 'SETTINGS')]) {
-                            sh '''
-                                set +x
-                                mvn -B -s $SETTINGS dependency-check:check \
-                                  -Ddependency-check.failBuildOnCVSS=$DC_FAIL_CVSS \
-                                  ${NVD_API_KEY:+-Dnvd.api.key=$NVD_API_KEY}
-                            '''
-                        }
+                withCredentials([usernamePassword(credentialsId: env.NEXUS_DOCKER_CREDS,
+                                                  usernameVariable: 'NX_USER', passwordVariable: 'NX_PASS')]) {
+                    configFileProvider([configFile(fileId: "${MAVEN_SETTINGS}", variable: 'SETTINGS')]) {
+                        sh '''
+                            set +x
+                            mvn -B -s $SETTINGS dependency-check:check \
+                              -Ddependency-check.failBuildOnCVSS=$DC_FAIL_CVSS \
+                              ${NVD_API_KEY:+-Dnvd.api.key=$NVD_API_KEY}
+                        '''
                     }
                 }
             }
@@ -358,9 +325,6 @@ json.dump({
         }
 
         stage('Deploy to Stage') {
-            when {
-                expression { return params.DEPLOY_ENABLED }
-            }
             steps {
                 // Deploy, check health + smoke test, roll back automatically if anything fails (CT-46)
                 deployAndVerify('stage', env.STAGE_APP_URL)
@@ -368,9 +332,6 @@ json.dump({
         }
 
         stage('DAST - OWASP ZAP baseline') {
-            when {
-                expression { return params.DEPLOY_ENABLED }
-            }
             steps {
                 // Wait for the freshly deployed stage container to report healthy
                 // before scanning it (30 tries, at most ~10 min).
@@ -414,9 +375,6 @@ json.dump({
         }
 
         stage('Approve production deployment') {
-            when {
-                expression { return params.DEPLOY_ENABLED }
-            }
             steps {
                 timeout(time: 1, unit: 'HOURS') {
                     input message: "Deploy ${env.RELEASE_ID} (${env.IMAGE_DIGEST}) to PRODUCTION? This is the same image that was tested on stage.",
@@ -426,9 +384,6 @@ json.dump({
         }
 
         stage('Deploy to Prod') {
-            when {
-                expression { return params.DEPLOY_ENABLED }
-            }
             steps {
                 script {
                     if (!env.PROD_APP_URL) {
@@ -442,15 +397,7 @@ json.dump({
     }
 
     post {
-        success {
-            script {
-                if (params.DEPLOY_ENABLED) {
-                    echo "OK - deployed ${env.RELEASE_ID} (${env.IMAGE_REF}) to stage and prod"
-                } else {
-                    echo "CI stages passed for ${env.RELEASE_ID}; deployment was not requested"
-                }
-            }
-        }
+        success { echo "OK - deployed ${env.RELEASE_ID} (${env.IMAGE_REF}) to stage and prod" }
         failure { echo 'Pipeline failed - see stage logs' }
         always  {
             // Drop the images/build cache this build created so the agent disk doesn't fill up.
@@ -470,10 +417,10 @@ json.dump({
 // It always deploys a digest reference (registry/bankapp@sha256:...), never a tag, and records
 // what it deployed in recordName (deployment-<env>.json, or deployment-<env>-rollback.json).
 def deployWithAnsible(String envName, String imageRef, String releaseId, String recordName) {
-    // One RDS instance per environment, named from the configured Team11 prefix.
+    // One RDS instance per environment (CT-53/CT-54): bankapp-db-stage-19thoct / bankapp-db-prod-19thoct.
     withEnv(["DEPLOY_ENV=${envName}", "DEPLOY_IMAGE_REF=${imageRef}",
              "DEPLOY_RELEASE_ID=${releaseId}", "RECORD_FILE=${recordName}",
-             "DB_INSTANCE=${env.DB_INSTANCE_PREFIX}-${envName}"]) {
+             "DB_INSTANCE=bankapp-db-${envName}-19thoct"]) {
         try {
             sh '''
                 set -eu
@@ -484,13 +431,13 @@ def deployWithAnsible(String envName, String imageRef, String releaseId, String 
                 BUCKET="$SCRIPTS_BUCKET_PREFIX-$ACCOUNT_ID"
                 DB_HOST=$(aws rds describe-db-instances --region "$AWS_REGION" --db-instance-identifier "$DB_INSTANCE" \
                             --query 'DBInstances[0].Endpoint.Address' --output text)
-                # Least-privilege MySQL logins: only secret names are passed to the controller.
-                DB_SECRET="$DB_SECRET_PREFIX/$DEPLOY_ENV/db-app"
-                DB_MIGRATE_SECRET="$DB_SECRET_PREFIX/$DEPLOY_ENV/db-migrate"
+                # CT-62: least-privilege MySQL logins (names only; the hosts read the values themselves)
+                DB_SECRET="19thoct/bankapp/$DEPLOY_ENV/db-app"
+                DB_MIGRATE_SECRET="19thoct/bankapp/$DEPLOY_ENV/db-migrate"
                 INSTANCE_ID=$(aws ec2 describe-instances --region "$AWS_REGION" \
-                            --filters "Name=tag:Name,Values=$DEPLOYMENT_CONTROLLER_NAME" Name=instance-state-name,Values=running \
+                            --filters "Name=tag:Name,Values=$ANSIBLE_SERVER_NAME" Name=instance-state-name,Values=running \
                             --query 'Reservations[0].Instances[0].InstanceId' --output text)
-                echo "Deployment controller: $INSTANCE_ID"
+                echo "Ansible server: $INSTANCE_ID"
 
                 # Command run as root on the Ansible server: fetch the current playbook, run it as ec2-user
                 CMD="cd /home/ec2-user/ansible && aws s3 cp s3://$BUCKET/ansible-script/deploy-bankapp.yml deploy-bankapp.yml --quiet && sudo -u ec2-user env ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i ${DEPLOY_ENV}.aws_ec2.yml deploy-bankapp.yml --private-key /home/ec2-user/.ssh/id_rsa -e image_ref=$DEPLOY_IMAGE_REF -e db_host=$DB_HOST -e db_secret_id=$DB_SECRET -e db_migrate_secret_id=$DB_MIGRATE_SECRET"
@@ -568,7 +515,7 @@ def deployAndVerify(String envName, String appUrl) {
 }
 
 // AC1: read the previous healthy release for this environment from SSM Parameter Store
-// (${LAST_GOOD_PARAM_PREFIX}/<env>/last-good), print it and archive it as previous-<env>.json.
+// (/19thoct/bankapp/<env>/last-good), print it and archive it as previous-<env>.json.
 // Parameter Store is used because Jenkins (and its build history) is rebuilt every night.
 // Returns [imageRef: ..., releaseId: ...], or null if there is none (e.g. the very first deploy).
 def recordPreviousRelease(String envName) {
@@ -747,23 +694,5 @@ json.dump({
     } else {
         currentBuild.description = "${envName} ROLLBACK FAILED - manual recovery needed"
         error "ROLLBACK FAILED for ${envName} - manual recovery needed"
-    }
-}
-
-// Fail before build/publish work if deployment was requested without its Team11 configuration.
-void requireDeploymentConfig() {
-    def required = [
-        DEPLOYMENT_CONTROLLER_NAME       : params.DEPLOYMENT_CONTROLLER_NAME,
-        DEPLOYMENT_SCRIPTS_BUCKET_PREFIX : params.DEPLOYMENT_SCRIPTS_BUCKET_PREFIX,
-        DB_INSTANCE_PREFIX               : params.DB_INSTANCE_PREFIX,
-        DB_SECRET_PREFIX                 : params.DB_SECRET_PREFIX,
-        LAST_GOOD_PARAM_PREFIX           : params.LAST_GOOD_PARAM_PREFIX,
-        STAGE_APP_URL                    : params.STAGE_APP_URL,
-        PROD_APP_URL                     : params.PROD_APP_URL
-    ]
-
-    def missing = required.findAll { key, value -> !value?.trim() }.keySet()
-    if (!missing.isEmpty()) {
-        error "Deployment is enabled but missing required build parameters: ${missing.join(', ')}"
     }
 }
