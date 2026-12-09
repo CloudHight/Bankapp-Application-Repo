@@ -1,7 +1,0 @@
-aws_region          = "eu-west-3"
-aws_profile         = "team11"
-vpc_id              = "vpc-019e323a76df50102"
-sonarqube_sg_id     = "sg-0bb3feb6a414500cb"
-sonarqube_alb_sg_id = "sg-0f97b5aa062d05498"
-instance_type       = "t3.medium"
-key_name            = ""
