@@ -30,3 +30,17 @@ variable "docker_server_name" {
   type    = string
   default = "team11-docker-server"
 }
+variable "scripts_bucket_prefix" {
+
+  type    = string
+
+  default = "team11-bankapp-scripts"
+
+}
+variable "docker_instance_type" {
+
+  type    = string
+
+  default = "t3.medium"
+
+}

@@ -1,3 +1,9 @@
+
+data "aws_vpc" "shared" {
+
+  id = local.vpc_id
+
+}
 # Latest Amazon Linux 2023 image
 data "aws_ami" "al2023" {
   most_recent = true
@@ -46,7 +52,7 @@ resource "aws_instance" "ansible" {
   EOF
 
   root_block_device {
-    volume_size = 20
+    volume_size = 30
     encrypted   = true
   }
 
@@ -77,7 +83,7 @@ resource "aws_security_group" "docker" {
     from_port   = 8080
     to_port     = 8080
     protocol    = "tcp"
-    cidr_blocks = [var.vpc_cidr]
+    cidr_blocks = [data.aws_vpc.shared.cidr_block]
   }
 
   egress {
