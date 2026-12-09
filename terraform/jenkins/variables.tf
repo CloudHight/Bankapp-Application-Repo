@@ -10,18 +10,6 @@ variable "expected_account_id" {
   default     = "275755767148"
 }
 
-variable "vpc_id" {
-  description = "Existing Team11 VPC."
-  type        = string
-  default     = "vpc-0b1841fc77b1c66ec"
-}
-
-variable "private_subnet_id" {
-  description = "Private subnet with outbound access through the Team11 NAT gateway."
-  type        = string
-  default     = "subnet-0b9558825fcc82938" # eu-west-3a
-}
-
 variable "ami_id" {
   description = "Pinned Ubuntu 24.04 LTS AMI. Update deliberately after reviewing a plan."
   type        = string

@@ -1,5 +1,16 @@
 data "aws_caller_identity" "current" {}
 
+data "terraform_remote_state" "network" {
+  backend = "s3"
+  config = {
+    bucket  = "team11-digital-banking-tfstate-275755767148-eu-west-3"
+    key     = "team11/network/terraform.tfstate"
+    region  = "eu-west-3"
+    profile = "team11"
+  }
+}
+
+
 locals {
   name       = "team11-bankapp-jenkins"
   account_id = data.aws_caller_identity.current.account_id
@@ -18,17 +29,17 @@ check "target_account" {
 }
 
 data "aws_vpc" "selected" {
-  id = var.vpc_id
+  id = data.terraform_remote_state.network.outputs.vpc_id
 }
 
 data "aws_subnet" "selected" {
-  id = var.private_subnet_id
+  id = data.terraform_remote_state.network.outputs.private_subnet_ids[0]
 }
 
 resource "aws_security_group" "jenkins" {
   name        = "${local.name}-sg"
   description = "No inbound access; Jenkins UI is reached through SSM port forwarding"
-  vpc_id      = var.vpc_id
+  vpc_id      = data.terraform_remote_state.network.outputs.vpc_id
 
   egress {
     description = "HTTPS for AWS APIs, GitHub, package repositories, and integrations"
@@ -104,7 +115,7 @@ resource "aws_iam_instance_profile" "jenkins" {
 resource "aws_instance" "jenkins" {
   ami                         = var.ami_id
   instance_type               = var.instance_type
-  subnet_id                   = var.private_subnet_id
+  subnet_id                   = data.terraform_remote_state.network.outputs.private_subnet_ids[0]
   associate_public_ip_address = false
   vpc_security_group_ids      = [aws_security_group.jenkins.id]
   iam_instance_profile        = aws_iam_instance_profile.jenkins.name
