@@ -9,7 +9,8 @@ target/
 # .tfstate files
 *.tfstate
 *.tfstate.*
-*.terraform.lock.*
+*.pem
+*.csv
 
 ### IDE ###
 .idea/
