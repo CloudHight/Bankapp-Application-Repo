@@ -204,7 +204,10 @@ resource "aws_instance" "sonarqube" {
     Backup = "daily"
   }
 
-  depends_on = [aws_secretsmanager_secret_version.sonarqube_db]
+  depends_on = [
+    aws_secretsmanager_secret_version.sonarqube_db,
+    aws_iam_role_policy.sonarqube_secrets_access,             
+  ]
 }
 
 ############################################
