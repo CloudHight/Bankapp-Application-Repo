@@ -1,7 +1,22 @@
+### Terraform ###
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+crash.log
 target/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
+
+# Local .terraform directories
+.terraform/
+
+# .tfstate files
+*.tfstate
+*.tfstate.*
+*.terraform.lock.*
 
 ### IDE ###
 .idea/
@@ -26,6 +41,13 @@ bin/
 
 ### Local secrets ###
 .env
+
+### Terraform ###
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+.tools/
 
 ### Python cache and smoke-test results ###
 __pycache__/

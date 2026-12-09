@@ -1,0 +1,14 @@
+jenkins:
+  systemMessage: "Team11 BankApp Jenkins - builds use JDK 17; controller uses Java 21."
+  numExecutors: 1
+  mode: NORMAL
+
+tool:
+  jdk:
+    installations:
+      - name: "java"
+        home: "/usr/lib/jvm/java-17-openjdk-amd64"
+  maven:
+    installations:
+      - name: "maven"
+        home: "/usr/share/maven"
