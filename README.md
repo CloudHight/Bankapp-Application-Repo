@@ -15,7 +15,7 @@ Nexus). Deployment is out of scope here — point your deploy tooling at the ima
 
 | Concern        | Choice                                  |
 |----------------|-----------------------------------------|
-| Language / JDK | Java 21                                 |
+| Language / JDK | Java 17                                 |
 | Framework      | Spring Boot 3.3 (Web, Data JPA, Validation, Actuator) |
 | Build          | Maven, executable fat JAR (`target/bankapp.jar`) |
 | Database       | MySQL 8 in production, H2 in tests / local dev |
