@@ -13,13 +13,13 @@ resource "aws_secretsmanager_secret" "db_credentials" {
 resource "aws_secretsmanager_secret_version" "db_credentials" {
   secret_id = aws_secretsmanager_secret.db_credentials.id
   secret_string = jsonencode({
-    engine   = "postgres"
+    engine   = "mysql"
     host     = aws_db_instance.bankapp.address
     port     = aws_db_instance.bankapp.port
     dbname   = var.db_name
     username = var.db_username
     password = random_password.db_password.result
-    jdbc_url = "jdbc:postgresql://${aws_db_instance.bankapp.address}:${aws_db_instance.bankapp.port}/${var.db_name}"
+    jdbc_url = "jdbc:mysql://${aws_db_instance.bankapp.address}:${aws_db_instance.bankapp.port}/${var.db_name}"
   })
 }
 
@@ -35,13 +35,13 @@ resource "aws_db_subnet_group" "bankapp" {
 
 resource "aws_security_group" "rds" {
   name        = "${var.project_prefix}-bankapp-rds-sg"
-  description = "Allow PostgreSQL access only from BankApp application security group"
+  description = "Allow MySQL access only from BankApp application security group"
   vpc_id      = data.terraform_remote_state.network.outputs.vpc_id
 
   ingress {
-    description     = "PostgreSQL from BankApp application security group"
-    from_port       = 5432
-    to_port         = 5432
+    description     = "MySQL from BankApp application security group"
+    from_port       = 3306
+    to_port         = 3306
     protocol        = "tcp"
     security_groups = [data.terraform_remote_state.network.outputs.application_security_group_id]
   }
@@ -49,9 +49,9 @@ resource "aws_security_group" "rds" {
   dynamic "ingress" {
     for_each = var.allow_bastion_access ? [1] : []
     content {
-      description     = "Temporary PostgreSQL access from Bastion for connectivity testing"
-      from_port       = 5432
-      to_port         = 5432
+      description     = "Temporary MySQL access from Bastion for connectivity testing"
+      from_port       = 3306
+      to_port         = 3306
       protocol        = "tcp"
       security_groups = [data.terraform_remote_state.network.outputs.bastion_security_group_id]
     }
@@ -71,18 +71,18 @@ resource "aws_security_group" "rds" {
 }
 
 resource "aws_db_parameter_group" "bankapp" {
-  name   = "${var.project_prefix}-bankapp-pg16-params"
-  family = "postgres16"
+  name   = "${var.project_prefix}-bankapp-mysql8.4-params"
+  family = "mysql8.4"
 
   parameter {
-    name  = "rds.force_ssl"
+    name  = "require_secure_transport"
     value = "1"
   }
 }
 
 resource "aws_db_instance" "bankapp" {
   identifier                  = "${var.project_prefix}-bankapp-db"
-  engine                      = "postgres"
+  engine                      = "mysql"
   engine_version              = var.db_engine_version
   instance_class              = var.db_instance_class
   allocated_storage           = var.allocated_storage
@@ -92,7 +92,7 @@ resource "aws_db_instance" "bankapp" {
   db_name                     = var.db_name
   username                    = var.db_username
   password                    = random_password.db_password.result
-  port                        = 5432
+  port                        = 3306
   multi_az                    = true
   publicly_accessible         = false
   db_subnet_group_name        = aws_db_subnet_group.bankapp.name

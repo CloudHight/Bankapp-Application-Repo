@@ -29,9 +29,9 @@ variable "db_username" {
 }
 
 variable "db_engine_version" {
-  description = "PostgreSQL engine version"
+  description = "MySQL engine version"
   type        = string
-  default     = "16.16"
+  default     = "8.4"
 }
 
 variable "db_instance_class" {

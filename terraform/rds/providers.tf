@@ -18,11 +18,13 @@ terraform {
     region       = "eu-west-3"
     use_lockfile = true
     encrypt      = true
+    profile      = "team11"
   }
 }
 
 provider "aws" {
   region = var.aws_region
+  profile = "team11"
 
   default_tags {
     tags = {
@@ -31,6 +33,7 @@ provider "aws" {
       Environment = var.environment
       ManagedBy   = "Terraform"
       Ticket      = "DBA-22"
+      owner       = "kachi"
     }
   }
 }
