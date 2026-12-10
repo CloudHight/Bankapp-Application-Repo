@@ -1,8 +1,6 @@
 data "aws_caller_identity" "current" {}
 
-locals {
-  scripts_bucket = "${var.scripts_bucket_prefix}-${data.aws_caller_identity.current.account_id}"
-}
+
 
 resource "aws_iam_role" "ansible" {
   name = "${var.ansible_server_name}-role"
