@@ -1,7 +1,7 @@
 #create target group for production asg
 # Creating load balancer Target Group for production asg
 resource "aws_lb_target_group" "lb-tg-production" {
-  name     = "${var.name}-lb-tg-production"
+  name     = "${var.name}-lb"
   port     = 8080
   protocol = "HTTP"
   vpc_id   = data.terraform_remote_state.network.outputs.vpc_id
@@ -11,6 +11,9 @@ resource "aws_lb_target_group" "lb-tg-production" {
     timeout             = 10
     healthy_threshold   = 3
     unhealthy_threshold = 5
+    path                = "/actuator/health"
+    matcher            = "200"
+
   }
 }
 
@@ -25,27 +28,6 @@ resource "aws_lb" "alb-production" {
 
   tags = {
     Name = "${var.name}-alb"
-  }
-}
-
-#Importing acm certificate form our AWS account
-data "aws_acm_certificate" "certificate" {
-  domain      = var.domain
-  types       = ["AMAZON_ISSUED"]
-  most_recent = true
-}
-
-#Creating Load Balancer Listener for https
-resource "aws_lb_listener" "lb_lsnr-https" {
-  load_balancer_arn = aws_lb.alb-production.arn
-  port              = 443
-  protocol          = "HTTPS"
-  ssl_policy        = "ELBSecurityPolicy-2016-08"
-  certificate_arn   = data.aws_acm_certificate.certificate.arn
-
-  default_action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.lb-tg-production.arn
   }
 }
 
@@ -76,8 +58,8 @@ resource "aws_autoscaling_group" "production-asg" {
   desired_capacity          = 1
   max_size                  = 3
   min_size                  = 1
-  health_check_grace_period = 120
-  health_check_type         = "EC2"
+  health_check_grace_period = 300
+  health_check_type         = "ELB"
   force_delete              = true
   vpc_zone_identifier       = [data.terraform_remote_state.network.outputs.private_subnet_ids[0], data.terraform_remote_state.network.outputs.private_subnet_ids[1]]
   target_group_arns         = [aws_lb_target_group.lb-tg-production.arn]
@@ -105,36 +87,11 @@ resource "aws_autoscaling_policy" "production-asg-policy" {
   }
 }
 
-# Auto Scaling Group SG for production
-resource "aws_security_group" "production-sg" {
-  name        = "${var.name}-production-sg"
-  description = "production security group"
-  vpc_id      = data.terraform_remote_state.network.outputs.vpc_id
+resource "aws_security_group" "alb-sg" {
+  name   = "${var.name}-alb-sg"
+  vpc_id = data.terraform_remote_state.network.outputs.vpc_id
 
-  # Inbound Rules
   ingress {
-    description = "ssh access"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-  ingress {
-    description = "http port 1"
-    from_port   = 8080
-    to_port     = 8080
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-  ingress {
-    description = "https port"
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-  ingress {
-    description = "http port 2"
     from_port   = 80
     to_port     = 80
     protocol    = "tcp"
@@ -146,7 +103,28 @@ resource "aws_security_group" "production-sg" {
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
-  tags = {
-    Name = "${var.name}-production-sg"
+}
+
+resource "aws_security_group" "production-sg" {
+  name   = "${var.name}-production-sg"
+  vpc_id = data.terraform_remote_state.network.outputs.vpc_id
+
+  ingress {
+    from_port       = 8080
+    to_port         = 8080
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb-sg.id]
+  }
+  ingress {
+    from_port       = 22
+    to_port         = 22
+    protocol        = "tcp"
+    security_groups = [data.terraform_remote_state.network.outputs.bastion_security_group_id]
+  }
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
   }
 }

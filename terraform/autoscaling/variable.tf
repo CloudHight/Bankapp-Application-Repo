@@ -1,10 +1,10 @@
 variable "keypair" {
-    default = "team11-keypair"
-    description = "Keypair name for SSH access to the Nexus server"
+  default     = "team11-keypair"
+  description = "Keypair name for SSH access to the Nexus server"
 }
 variable "name" {
-    default = "team11-digital-banking-autoscaling"
+  default = "team11-app"
 }
 variable "domain" {
-    default = "team11-digital-banking.com"
+  default = "team11-digital-banking.com"
 }
