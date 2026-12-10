@@ -71,7 +71,7 @@ resource "aws_security_group" "rds" {
 }
 
 resource "aws_db_parameter_group" "bankapp" {
-  name   = "${var.project_prefix}-bankapp-mysql8.4-params"
+  name   = "${var.project_prefix}-bankapp-mysql8-4-params"
   family = "mysql8.4"
 
   parameter {
