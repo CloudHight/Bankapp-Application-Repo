@@ -32,7 +32,7 @@ The scanner stops applying the exception on the expiry date, so the next build f
 | ID | CVE | Scanner | Package or image | Severity | Justification | Owner | Approver | Approved on | Expires on | Jira | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | EX-001 | CVE-2025-7962 | Dependency-Check | org.eclipse.angus:angus-activation 2.0.3 | High | False positive: the CVE affects Angus Mail (SMTP), not angus-activation; Dependency-Check matched it through a low-confidence CPE. The app does not send email. No fixed version exists (2.0.3 is the latest stable). | Kim | Hina | 2026-11-27 | 2026-12-26 | CT-45 | Open |
-| EX-002 | CVE-2026-144292 | Dependency-Check | swagger-ui 5.36.0 / DOMPurify 3.4.17 | Critical | swagger-ui 5.36.0 is the latest webjar and still bundles DOMPurify 3.4.17; the fix is in DOMPurify 3.5.0 and has not shipped in swagger-ui yet. Exploitation requires `SAFE_FOR_TEMPLATES` plus a template-engine reparse, which Swagger UI does not use. Reassess when an upstream swagger-ui bundles DOMPurify >= 3.5.0. | delightsome | Hina | 2026-12-10 | 2026-12-24 | TBD | Open |
+| EX-002 | CVE-2026-144292 | Dependency-Check | swagger-ui 5.36.0 / DOMPurify 3.4.17 | Critical | swagger-ui 5.36.0 is the latest webjar and still bundles DOMPurify 3.4.17; the fix is in DOMPurify 3.5.0 and has not shipped in swagger-ui yet. Exploitation requires `SAFE_FOR_TEMPLATES` plus a template-engine reparse, which Swagger UI does not use. Reassess when an upstream swagger-ui bundles DOMPurify >= 3.5.0. | delightsome | Hina | 2026-12-10 | 2026-12-24 | DBA-44 | Open |
 
 ## Gate thresholds and reports
 
@@ -86,3 +86,21 @@ The following checks were run against the real tools:
 The Dependency-Check exception check used the existing `security/dependency-check-suppressions.xml`.
 The scan log shows `BUILD SUCCESS` after the HIGH finding was suppressed, while lower-severity
 findings remain visible in the report but do not cross the CVSS 7.0 threshold.
+
+## Jenkins verification builds
+
+Job: `BankApp-Security-Gates` (Pipeline from SCM, branch `security_gates`,
+script `ci/Jenkinsfile.security-gates`).
+
+| Build | Scanner | Scenario | Result | Archived evidence |
+|---|---|---|---|---|
+| #1 | Trivy | vulnerable | FAILURE | `trivy-report.json`; no release marker |
+| #2 | Trivy | exception-active | SUCCESS | `trivy-report.json`; `release-eligibility.txt` |
+| #3 | Trivy | exception-expired | FAILURE | `trivy-report.json`; no release marker |
+| #4 | Dependency-Check | vulnerable | FAILURE | HTML/XML/JSON report; no release marker |
+| #6 | Dependency-Check | exception-active | SUCCESS | HTML/XML/JSON report; `release-eligibility.txt` |
+| #7 | Dependency-Check | exception-expired | FAILURE | HTML/XML/JSON report; no release marker |
+
+Build #5 is an earlier Dependency-Check active-exception attempt made before the demo
+suppression was updated for newly published Log4j CVEs. It failed correctly against the
+old fixture and is superseded by #6; it is not used as passing evidence.
