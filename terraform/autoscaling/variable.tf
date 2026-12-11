@@ -6,5 +6,5 @@ variable "name" {
   default = "team11-app"
 }
 variable "domain" {
-  default = "team11-digital-banking.com"
+  default = "bankapp-team11.everythingops.io"
 }

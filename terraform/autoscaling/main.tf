@@ -12,7 +12,7 @@ resource "aws_lb_target_group" "lb-tg-production" {
     healthy_threshold   = 3
     unhealthy_threshold = 5
     path                = "/actuator/health"
-    matcher            = "200"
+    matcher             = "200"
 
   }
 }
@@ -22,7 +22,7 @@ resource "aws_lb" "alb-production" {
   name                       = "${var.name}-asg-production-alb"
   internal                   = false
   load_balancer_type         = "application"
-  security_groups            = [aws_security_group.production-sg.id]
+  security_groups            = [aws_security_group.alb-sg.id]
   subnets                    = [data.terraform_remote_state.network.outputs.public_subnet_ids[0], data.terraform_remote_state.network.outputs.public_subnet_ids[1]]
   enable_deletion_protection = false
 
@@ -31,6 +31,20 @@ resource "aws_lb" "alb-production" {
   }
 }
 
+
+#Creating Load Balancer Listener for https
+resource "aws_lb_listener" "lb_lsnr-https" {
+  load_balancer_arn = aws_lb.alb-production.arn
+  port              = 443
+  protocol          = "HTTPS"
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+  certificate_arn   = data.terraform_remote_state.acm.outputs.acm_certificate_arn
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.lb-tg-production.arn
+  }
+}
 # Creating Load Balancer Listener for http
 resource "aws_lb_listener" "lb_lsnr-http" {
   load_balancer_arn = aws_lb.alb-production.arn
@@ -38,18 +52,25 @@ resource "aws_lb_listener" "lb_lsnr-http" {
   protocol          = "HTTP"
 
   default_action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.lb-tg-production.arn
+    type = "redirect"
+    redirect {
+      port        = "443"
+      protocol    = "HTTPS"
+      status_code = "HTTP_301"
+    }
   }
 }
 
 
 # Create Launch Template
 resource "aws_launch_template" "production_lt" {
-  image_id               = "ami-07e2228b15c924cbb"
-  instance_type          = "t2.large"
-  vpc_security_group_ids = [aws_security_group.production-sg.id]
-  key_name               = var.keypair
+  image_id      = "ami-07e2228b15c924cbb"
+  instance_type = "t2.large"
+  vpc_security_group_ids = [
+    aws_security_group.production-sg.id,
+    data.terraform_remote_state.network.outputs.application_security_group_id
+  ]
+  key_name = var.keypair
 }
 
 #Create AutoScaling Group
@@ -76,7 +97,6 @@ resource "aws_autoscaling_group" "production-asg" {
 #Create ASG Policy
 resource "aws_autoscaling_policy" "production-asg-policy" {
   name                   = "${var.name}-production-asg-policy"
-  adjustment_type        = "ChangeInCapacity"
   policy_type            = "TargetTrackingScaling"
   autoscaling_group_name = aws_autoscaling_group.production-asg.id
   target_tracking_configuration {
@@ -94,6 +114,13 @@ resource "aws_security_group" "alb-sg" {
   ingress {
     from_port   = 80
     to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    from_port   = 443
+    to_port     = 443
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
