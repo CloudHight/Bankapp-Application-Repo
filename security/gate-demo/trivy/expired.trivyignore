@@ -1,0 +1,4 @@
+# DEMO-EX-001 intentionally expired. The gate must block again.
+CVE-2021-44228 exp:2020-01-01
+CVE-2021-45046 exp:2020-01-01
+CVE-2021-45105 exp:2020-01-01

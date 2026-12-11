@@ -20,6 +20,7 @@ WORKDIR /app
 # stalling for minutes instead of failing fast.
 RUN sed -i 's|http://archive\.ubuntu\.com/ubuntu|http://eu-west-3.ec2.archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list \
     && apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=15 \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system bankapp \

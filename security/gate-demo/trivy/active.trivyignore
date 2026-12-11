@@ -1,0 +1,7 @@
+# DEMO-EX-001. Test fixture only, not a BankApp release exception.
+# Owner: delightsome.
+# Justification: verify that a time-limited exception lets the gate pass.
+# Expires: 2027-12-31.
+CVE-2021-44228 exp:2027-12-31
+CVE-2021-45046 exp:2027-12-31
+CVE-2021-45105 exp:2027-12-31

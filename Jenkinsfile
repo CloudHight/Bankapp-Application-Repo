@@ -184,10 +184,10 @@ pipeline {
             }
             post {
                 always {
-                    archiveArtifacts artifacts: 'target/dependency-check-report.*', allowEmptyArchive: true
+                    archiveArtifacts artifacts: 'target/dependency-check-report.*', allowEmptyArchive: false
                     publishHTML(target: [reportDir: 'target', reportFiles: 'dependency-check-report.html',
                                          reportName: 'OWASP Dependency-Check', keepAll: true,
-                                         alwaysLinkToLastBuild: true, allowMissing: true])
+                                         alwaysLinkToLastBuild: true, allowMissing: false])
                 }
             }
         }
@@ -252,8 +252,40 @@ pipeline {
             }
             post {
                 always {
-                    archiveArtifacts artifacts: 'trivy-report.*', allowEmptyArchive: true
+                    archiveArtifacts artifacts: 'trivy-report.*', allowEmptyArchive: false
                 }
+            }
+        }
+
+        // Gates passed: write a small release-eligibility summary before anything is published.
+        stage('Security gate summary') {
+            steps {
+                sh '''
+                    python3 -c '
+import json, os
+e = os.environ
+json.dump({
+    "status": "PASSED",
+    "releaseId": e["RELEASE_ID"],
+    "gitCommit": e["GIT_COMMIT_FULL"],
+    "dependencyCheck": {
+        "threshold": "CVSS >= " + e["DC_FAIL_CVSS"],
+        "reports": "target/dependency-check-report.{html,xml,json}"
+    },
+    "trivy": {
+        "severity": e["TRIVY_SEVERITY"],
+        "reports": "trivy-report.{txt,json}"
+    },
+    "exceptions": {
+        "register": "security/EXCEPTIONS.md",
+        "dependencyCheck": "security/dependency-check-suppressions.xml",
+        "trivy": ".trivyignore"
+    }
+}, open("security-gate-summary.json", "w"), indent=2)
+'
+                    cat security-gate-summary.json
+                '''
+                archiveArtifacts artifacts: 'security-gate-summary.json', fingerprint: true
             }
         }
 
@@ -345,8 +377,9 @@ json.dump({
                 // Passive baseline scan (spider + passive rules, no attacks) against
                 // stage. ZAP runs as uid 1000 inside the container, so give it a
                 // world-writable report dir. Exit codes: 0 clean, 1 FAIL rules,
-                // 2 WARN rules, 3+ ZAP error. Report-only like Trivy: findings mark
+                // 2 WARN rules, 3+ ZAP error. Report-only for DAST: ZAP findings mark
                 // the build UNSTABLE but still allow promotion; ZAP errors fail it.
+                // Dependency-Check and Trivy are enforcing gates, not report-only scans.
                 script {
                     sh 'mkdir -p zap-report && chmod 777 zap-report'
                     def rc = sh(returnStatus: true, script: '''

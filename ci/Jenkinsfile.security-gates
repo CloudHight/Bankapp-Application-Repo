@@ -1,0 +1,143 @@
+// Security gate verification pipeline.
+//
+// This job is intentionally separate from the release pipeline so gate behavior can be
+// demonstrated without needing SonarQube, Nexus, or a deployment controller.
+//
+// SCENARIOS
+//   vulnerable         -> gate must FAIL and the release marker must not be created
+//   exception-active   -> gate must PASS with the demo exception and create the marker
+//   exception-expired  -> gate must FAIL again because the exception has expired
+//
+// It uses the same thresholds as the release pipeline:
+//   Dependency-Check: CVSS >= 7.0 (HIGH and CRITICAL)
+//   Trivy:            HIGH and CRITICAL
+
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        timeout(time: 30, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+
+    parameters {
+        choice(
+            name: 'SCANNER',
+            choices: ['trivy', 'dependency-check'],
+            description: 'Which release gate to verify.'
+        )
+        choice(
+            name: 'SCENARIO',
+            choices: ['vulnerable', 'exception-active', 'exception-expired'],
+            description: 'vulnerable = no exception; exception-active = valid exception; exception-expired = expired exception.'
+        )
+    }
+
+    environment {
+        TRIVY_CACHE_DIR = '/var/lib/jenkins/trivy-cache'
+        TRIVY_SEVERITY  = 'HIGH,CRITICAL'
+        DC_FAIL_CVSS    = '7'
+        DEMO_IMAGE      = 'bankapp-security-gate-demo:verify'
+        LOG4J_JAR_URL   = 'https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-core/2.14.1/log4j-core-2.14.1.jar'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Prepare reports directory') {
+            steps {
+                sh 'mkdir -p security-reports'
+            }
+        }
+
+        stage('Trivy gate') {
+            when {
+                expression { params.SCANNER == 'trivy' }
+            }
+            steps {
+                script {
+                    echo "Trivy gate: severity=${env.TRIVY_SEVERITY}, scenario=${params.SCENARIO}"
+                    def ignoreFile = [
+                        'vulnerable'        : 'empty',
+                        'exception-active'  : 'active',
+                        'exception-expired' : 'expired'
+                    ][params.SCENARIO]
+
+                    sh """
+                        set -eu
+                        curl -fsSL '${env.LOG4J_JAR_URL}' \
+                          -o security/gate-demo/trivy/log4j-core-2.14.1.jar
+                        docker build -t '${env.DEMO_IMAGE}' security/gate-demo/trivy
+                        trivy image --scanners vuln --no-progress \
+                          --cache-dir '${env.TRIVY_CACHE_DIR}' \
+                          --ignorefile 'security/gate-demo/trivy/${ignoreFile}.trivyignore' \
+                          --severity '${env.TRIVY_SEVERITY}' \
+                          --exit-code 1 \
+                          --format json \
+                          --output security-reports/trivy-report.json \
+                          '${env.DEMO_IMAGE}'
+                    """
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'security-reports/trivy-report.json', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Dependency-Check gate') {
+            when {
+                expression { params.SCANNER == 'dependency-check' }
+            }
+            steps {
+                script {
+                    echo "Dependency-Check gate: CVSS >= ${env.DC_FAIL_CVSS}, scenario=${params.SCENARIO}"
+                    sh """
+                        mvn -B -f security/gate-demo/pom.xml \
+                          -Ddemo.suppressions=suppressions-${params.SCENARIO}.xml \
+                          -Ddependency-check.failBuildOnCVSS='${env.DC_FAIL_CVSS}' \
+                          dependency-check:check
+                    """
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'security/gate-demo/target/dependency-check-report.*', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Release eligibility marker') {
+            steps {
+                sh """
+                    printf 'GATES_PASSED\\nscanner=%s\\nscenario=%s\\nrelease=would proceed\\n' \\
+                      '${params.SCANNER}' '${params.SCENARIO}' \\
+                      > security-reports/release-eligibility.txt
+                """
+                archiveArtifacts artifacts: 'security-reports/release-eligibility.txt', fingerprint: true
+            }
+        }
+    }
+
+    post {
+        always {
+            sh '''
+                rm -f security/gate-demo/trivy/log4j-core-2.14.1.jar
+                docker rmi bankapp-security-gate-demo:verify 2>/dev/null || true
+            '''
+        }
+        success {
+            echo 'Gate passed: the release eligibility marker was created.'
+        }
+        failure {
+            echo 'Gate blocked: the release eligibility marker was not created.'
+        }
+    }
+}
