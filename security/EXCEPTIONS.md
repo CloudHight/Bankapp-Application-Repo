@@ -104,3 +104,37 @@ script `ci/Jenkinsfile.security-gates`).
 Build #5 is an earlier Dependency-Check active-exception attempt made before the demo
 suppression was updated for newly published Log4j CVEs. It failed correctly against the
 old fixture and is superseded by #6; it is not used as passing evidence.
+The `BankApp-Security-Gates` job runs the same thresholds against deliberately
+vulnerable fixtures. It is intentionally separate from the release pipeline so it can
+be demonstrated without SonarQube, Nexus, or a deployment controller.
+
+Expected outcomes:
+
+| Scenario | Build result | Why |
+|---|---|---|
+| `vulnerable` | FAILURE | HIGH/CRITICAL findings exist and no exception is applied |
+| `exception-active` | SUCCESS | The demo exception is valid and unexpired |
+| `exception-expired` | FAILURE | The exception date has passed, so the finding blocks again |
+
+The job archives the scanner report in every run. A passing run also archives
+`release-eligibility.txt`; a failing run does not reach that stage. The fixture
+definitions, parameters, and expected results are documented in
+`security/gate-demo/README.md`.
+
+### Verified gate behavior
+
+The following checks were run against the real tools:
+
+| Check | Result |
+|---|---|
+| Trivy exits 1 on the deliberately vulnerable Log4j 2.14.1 image with no exception | PASS |
+| Trivy exits 0 with the active demo exception (`exp:2027-12-31`) | PASS |
+| Trivy exits 1 with the expired demo exception (`exp:2020-01-01`) | PASS |
+| Dependency-Check fails BankApp with `CVE-2026-144292` (CVSS 10.0) before EX-002 | PASS |
+| Dependency-Check passes BankApp with EX-001 and EX-002 applied | PASS |
+| Trivy fails the old BankApp image on `CVE-2026-136270` (HIGH, libc6/libc-bin/locales) | PASS |
+| Trivy passes the BankApp image after `apt-get upgrade` updates those packages | PASS |
+
+The Dependency-Check exception check used the existing `security/dependency-check-suppressions.xml`.
+The scan log shows `BUILD SUCCESS` after the HIGH finding was suppressed, while lower-severity
+findings remain visible in the report but do not cross the CVSS 7.0 threshold.
