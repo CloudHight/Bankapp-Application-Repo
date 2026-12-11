@@ -16,7 +16,6 @@ target/
 # .tfstate files
 *.tfstate
 *.tfstate.*
-*.terraform.lock.*
 
 ### IDE ###
 .idea/
