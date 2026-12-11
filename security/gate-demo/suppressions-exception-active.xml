@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DEMO-EX-001. Test-only exception for the deliberately vulnerable fixture.
+  This is not an approved exception for a BankApp release.
+  Owner: delightsome.
+  Justification: verify that a time-limited exception allows the gate to pass.
+  Expires: 2027-12-31.
+
+  Scope: HIGH/CRITICAL CVEs currently reported for log4j-core and log4j-api
+  2.14.1. NVD may add new CVEs to this pinned version; if the demo fails in
+  future, add the new IDs here (or use a package-scoped suppression once the
+  Dependency-Check version supports it).
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+  <suppress until="2027-12-31Z">
+    <notes>DEMO-EX-001. Owner: delightsome. Test fixture only; not a release exception.</notes>
+    <packageUrl regex="true">^pkg:maven/org\.apache\.logging\.log4j/log4j-core@2\.14\.1$</packageUrl>
+    <cve>CVE-2021-44228</cve>
+    <cve>CVE-2021-45046</cve>
+    <cve>CVE-2021-45105</cve>
+    <cve>CVE-2021-44832</cve>
+    <cve>CVE-2025-68161</cve>
+    <cve>CVE-2026-34477</cve>
+    <cve>CVE-2026-34479</cve>
+    <cve>CVE-2026-34480</cve>
+    <cve>CVE-2026-34481</cve>
+    <cve>CVE-2026-49844</cve>
+  </suppress>
+  <suppress until="2027-12-31Z">
+    <notes>DEMO-EX-001. Owner: delightsome. Test fixture only; not a release exception.</notes>
+    <packageUrl regex="true">^pkg:maven/org\.apache\.logging\.log4j/log4j-api@2\.14\.1$</packageUrl>
+    <cve>CVE-2025-68161</cve>
+    <cve>CVE-2026-34477</cve>
+    <cve>CVE-2026-34479</cve>
+    <cve>CVE-2026-34480</cve>
+    <cve>CVE-2026-34481</cve>
+    <cve>CVE-2026-49844</cve>
+  </suppress>
+</suppressions>

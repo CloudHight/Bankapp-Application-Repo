@@ -18,4 +18,9 @@
     <packageUrl regex="true">^pkg:maven/org\.eclipse\.angus/angus-activation@2\.0\.3$</packageUrl>
     <cve>CVE-2025-7962</cve>
   </suppress>
+  <suppress until="2026-12-24Z">
+    <notes>EX-002. Owner: delightsome. Why: swagger-ui 5.36.0 is the latest webjar and bundles DOMPurify 3.4.17; the fix is in DOMPurify 3.5.0 and is not yet shipped by swagger-ui. Exploitation requires SAFE_FOR_TEMPLATES plus a template-engine reparse, which Swagger UI does not use. Reassess on upstream release. Jira: security-gate-demo.</notes>
+    <packageUrl regex="true">^pkg:javascript/DOMPurify@3\.4\.17$</packageUrl>
+    <cve>CVE-2026-144292</cve>
+  </suppress>
 </suppressions>

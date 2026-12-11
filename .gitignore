@@ -16,6 +16,8 @@ target/
 # .tfstate files
 *.tfstate
 *.tfstate.*
+*.pem
+*.csv
 
 ### IDE ###
 .idea/
@@ -52,3 +54,7 @@ bin/
 __pycache__/
 *.pyc
 smoke-test-results.xml
+
+### Security gate demo fixtures ###
+security/gate-demo/trivy/*.jar
+security/gate-demo/target/
