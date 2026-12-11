@@ -14,6 +14,10 @@ Both fixtures use Log4j Core 2.14.1, which has known HIGH/CRITICAL CVEs:
 | CVE-2021-45046 | CRITICAL |
 | CVE-2021-45105 | HIGH |
 
+The NVD can add more CVEs to this old version over time, so the Dependency-Check
+exception is package-scoped to both `log4j-core` and `log4j-api` (the latter is a
+transitive dependency). BankApp release exceptions remain CVE-specific.
+
 - `pom.xml` declares `org.apache.logging.log4j:log4j-core:2.14.1` for Dependency-Check.
 - `trivy/Dockerfile` builds a `scratch` image containing only that JAR. The JAR is
   downloaded into `security/gate-demo/trivy/` at build time; it is gitignored.
