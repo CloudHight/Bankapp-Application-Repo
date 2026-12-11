@@ -1,0 +1,30 @@
+spring:
+  profiles:
+    active: staging
+  datasource:
+    url: ${DB_JDBC_URL:jdbc:mysql://${DB_HOST:localhost}:3306/${DB_NAME:bankapp}?useSSL=true&requireSSL=true}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      pool-name: BankAppStagingHikariPool
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
