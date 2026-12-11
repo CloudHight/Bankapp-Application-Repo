@@ -105,7 +105,7 @@ resource "aws_db_instance" "bankapp" {
   username                   = var.db_username
   password                   = random_password.db_password.result
   port                       = 3306
-  multi_az                   = true
+  multi_az                   = false
   publicly_accessible        = false
   db_subnet_group_name       = aws_db_subnet_group.bankapp.name
   vpc_security_group_ids     = [aws_security_group.rds.id]

@@ -67,7 +67,7 @@ variable "db_engine_version" {
 variable "db_instance_class" {
   description = "RDS instance class for staging"
   type        = string
-  default     = "db.t3.medium"
+  default     = "db.t3.micro"
 }
 
 variable "allocated_storage" {
