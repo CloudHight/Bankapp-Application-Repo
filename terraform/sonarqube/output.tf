@@ -27,3 +27,8 @@ output "jenkins_token_secret_arn" {
   description = "ARN of the Secrets Manager secret storing the SonarQube Jenkins token"
   value       = aws_secretsmanager_secret.sonarqube_jenkins_token.arn
 }
+
+output "sonarqube_alb_zone_id" {
+  description = "Canonical hosted zone ID of the SonarQube Application Load Balancer"
+  value       = aws_lb.sonarqube.zone_id
+}
