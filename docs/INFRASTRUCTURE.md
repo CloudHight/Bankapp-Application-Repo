@@ -1,28 +1,3 @@
-Team11 BankApp InfrastructureArchitecture
-Overview
-AWS region: eu-west-3 (Paris), account 275755767148, profile team11
-Terraform state: S3 bucket team11-digital-banking-tfstate-275755767148-eu-west-3 (native locking)
-Domain: bankapp-team11.everythingops.io
-Components
-Component	Folder	State key	Owner	What it does
-Bootstrap	terraform/bootstrap	(local)		State bucket
-Network	terraform/network	team11/network/terraform.tfstate	Eno	VPC, subnets, NAT, security groups
-Bastion	terraform/bastion		Peter	Jump host
-Jenkins	terraform/jenkins			CI/CD server
-SonarQube	terraform/sonarqube	team11/sonarqube/terraform.tfstate	Kachi	Code quality, behind ALB
-Nexus	terraform/nexus			Artifact + Docker registry
-Ansible/Docker	terraform/ansible		Damian	Config management host
-RDS production	terraform/rds		Kachi	MySQL 8.4, Multi-AZ
-RDS staging	terraform/rds-staging	team11/staging/rds/terraform.tfstate	Kachi	MySQL 8.4, single-AZ
-Deployment order
-bootstrap → 2. network → 3. bastion → 4. jenkins / sonarqube / nexus → 5. rds → 6. dns-ssl → 7. autoscaling
-Access
-No public SSH. Use the bastion (ProxyJump) or SSM.
-Secrets
-Stored in AWS Secrets Manager. Never commit .pem, .tfstate, .tfvars with secrets, or .csv keys.
-CI/CD security gates
-See security/EXCEPTIONS.md and docs/JIRA-SECURITY-GATES.md (Delight, DBA-44)
-
 # Team11 BankApp Infrastructure
 
 ## 1. Overview
