@@ -1,6 +1,6 @@
 output "sonarqube_url" {
   description = "Public HTTP URL for the SonarQube Application Load Balancer"
-  value       = "http://${aws_lb.sonarqube.dns_name}"
+  value       = "https://${aws_lb.sonarqube.dns_name}"
 }
 
 output "sonarqube_alb_dns_name" {
