@@ -36,6 +36,10 @@ All other Actuator endpoints, including `/actuator/metrics`,
 `/actuator/prometheus`, and `/actuator/info`, require HTTP Basic authentication
 with a dedicated monitoring user.
 
+Health responses are intentionally minimal: production sets
+`management.endpoint.health.show-details: never`, so `/actuator/health` and its
+probe groups return only the status, not component or database details.
+
 - Username/password come from `ACTUATOR_USERNAME` and `ACTUATOR_PASSWORD`.
 - Defaults are for local development only: `monitor` / `monitor-local-only`.
 - The `prod` profile requires `ACTUATOR_USERNAME` and `ACTUATOR_PASSWORD`;
