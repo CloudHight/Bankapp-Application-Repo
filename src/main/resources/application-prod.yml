@@ -24,6 +24,19 @@ management:
   endpoint:
     health:
       show-details: always
+  metrics:
+    export:
+      cloudwatch:
+        enabled: true
+        namespace: ${CLOUDWATCH_NAMESPACE:BankApp/Application}
+        step: ${CLOUDWATCH_STEP:1m}
+
+bankapp:
+  demo:
+    failure-enabled: false
+  actuator:
+    username: ${ACTUATOR_USERNAME}
+    password: ${ACTUATOR_PASSWORD}
 
 server:
   forward-headers-strategy: framework

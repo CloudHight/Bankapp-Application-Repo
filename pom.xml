@@ -31,6 +31,9 @@
         <sonar-maven-plugin.version>4.0.0.4121</sonar-maven-plugin.version>
         <owasp-dependency-check.version>12.1.0</owasp-dependency-check.version>
 
+        <!-- Observability -->
+        <micrometer-cloudwatch2.version>1.17.3</micrometer-cloudwatch2.version>
+
         <!-- OWASP Dependency-Check: pass a key with -Dnvd.api.key=$NVD_API_KEY in CI
              (https://nvd.nist.gov/developers/request-an-api-key) - without it the
              first NVD download is slow and rate-limited. -->
@@ -79,6 +82,17 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
+        <!-- CloudWatch metrics export (Micrometer) -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-cloudwatch2</artifactId>
+            <version>${micrometer-cloudwatch2.version}</version>
         </dependency>
 
         <!-- OpenAPI / Swagger UI -->
