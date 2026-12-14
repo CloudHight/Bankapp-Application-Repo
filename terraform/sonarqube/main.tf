@@ -129,6 +129,22 @@ resource "aws_secretsmanager_secret_version" "sonarqube_db" {
   secret_string = random_password.db_password.result
 }
 
+resource "random_password" "admin_password" {
+  length           = 24
+  special          = true
+  override_special = "!#$%&*()-_=+[]{}<>:?"
+}
+
+resource "aws_secretsmanager_secret" "sonarqube_admin" {
+  name                    = "team11/sonarqube/admin-password"
+  recovery_window_in_days = 7
+}
+
+resource "aws_secretsmanager_secret_version" "sonarqube_admin" {
+  secret_id     = aws_secretsmanager_secret.sonarqube_admin.id
+  secret_string = random_password.admin_password.result
+}
+
 resource "aws_secretsmanager_secret" "sonarqube_jenkins_token" {
   name                    = "team11/sonarqube/jenkins-token"
   recovery_window_in_days = 7
@@ -161,6 +177,11 @@ resource "aws_iam_role_policy" "sonarqube_secrets_access" {
         Effect   = "Allow"
         Action   = ["secretsmanager:GetSecretValue"]
         Resource = aws_secretsmanager_secret.sonarqube_db.arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["secretsmanager:GetSecretValue"]
+        Resource = aws_secretsmanager_secret.sonarqube_admin.arn
       },
       {
         Effect   = "Allow"
@@ -215,6 +236,7 @@ resource "aws_instance" "sonarqube" {
 
   depends_on = [
     aws_secretsmanager_secret_version.sonarqube_db,
+    aws_secretsmanager_secret_version.sonarqube_admin,
     aws_iam_role_policy.sonarqube_secrets_access,
   ]
 }
