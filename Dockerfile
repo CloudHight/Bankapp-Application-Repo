@@ -18,6 +18,8 @@ WORKDIR /app
 # same one stock Ubuntu AMIs use and stays fast. security.ubuntu.com has no
 # per-region mirror, so it's left as-is; Retries/Timeout keep a bad pick from
 # stalling for minutes instead of failing fast.
+# apt-get upgrade patches CVE-2026-136270 (libc6) so the image passes the Trivy gate (DBA-44).
+# Remove it once the eclipse-temurin base image ships the fix.
 RUN sed -i 's|http://archive\.ubuntu\.com/ubuntu|http://eu-west-3.ec2.archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list \
     && apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=15 \
     && apt-get upgrade -y \
