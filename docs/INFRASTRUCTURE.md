@@ -314,6 +314,10 @@ Each infrastructure component uses its own state key to separate its resource ma
 | SonarQube | `team11/sonarqube/terraform.tfstate` |
 | Nexus | `team11/nexus/terraform.tfstate` |
 | Staging RDS | `team11/staging/rds/terraform.tfstate` |
+| Ansible | `team11/ansible-server/terraform.tfstate` |
+| RDS production | `team11/rds/terraform.tfstate` |
+| Autoscaling | `team11/autoscaling/terraform.tfstate` |
+| DNS + SSL | `team11/dns-ssl/terraform.tfstate` |
 
 The Terraform configurations use native S3 state locking through `use_lockfile = true` where configured.
 
