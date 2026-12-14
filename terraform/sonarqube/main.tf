@@ -292,11 +292,6 @@ resource "aws_lb_listener" "http" {
   }
 }
 
-output "sonarqube_alb_zone_id" {
-  description = "Hosted zone ID of the SonarQube ALB"
-  value       = aws_lb.sonarqube.zone_id
-}
-
 ############################################
 # Backup
 ############################################

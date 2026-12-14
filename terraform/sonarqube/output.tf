@@ -32,4 +32,3 @@ output "sonarqube_alb_zone_id" {
   description = "Canonical hosted zone ID of the SonarQube Application Load Balancer"
   value       = aws_lb.sonarqube.zone_id
 }
->>>>>>> 3f3a1048254d93c4ee353eba0e14349ff530c1f7
