@@ -5,7 +5,7 @@ set -euo pipefail
 
 JENKINS_URL="${JENKINS_URL:-http://127.0.0.1:8080}"
 JOB_NAME="${JOB_NAME:-BankApp-Security-Gates}"
-BUILDS=("${@:-1 2 3 4 6 7}")
+if [ $# -gt 0 ]; then BUILDS=("$@"); else BUILDS=(1 2 3 4 6 7); fi
 
 for build in "${BUILDS[@]}"; do
   base="${JENKINS_URL%/}/job/${JOB_NAME}/${build}"
