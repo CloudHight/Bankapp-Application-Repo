@@ -17,13 +17,13 @@ variable "environment" {
 }
 
 variable "db_name" {
-  description = "Initial BankApp PostgreSQL database name"
+  description = "Initial BankApp database name"
   type        = string
   default     = "bankapp"
 }
 
 variable "db_username" {
-  description = "Master username for BankApp PostgreSQL"
+  description = "Master username for BankApp database"
   type        = string
   default     = "bankapp_admin"
 }
@@ -59,7 +59,37 @@ variable "backup_retention_period" {
 }
 
 variable "allow_bastion_access" {
-  description = "Temporarily allow PostgreSQL access from Bastion SG for DB verification"
+  description = "Temporarily allow MySQL access from Bastion SG for DB verification"
   type        = bool
   default     = false
+}
+
+variable "alarm_email" {
+  description = "Optional email address to subscribe to RDS CloudWatch alert notifications"
+  type        = string
+  default     = ""
+}
+
+variable "cpu_alarm_threshold" {
+  description = "CPU utilization percentage threshold for RDS CloudWatch alarm"
+  type        = number
+  default     = 80
+}
+
+variable "free_storage_alarm_bytes" {
+  description = "Minimum free storage space in bytes before triggering RDS alarm (default 2 GiB)"
+  type        = number
+  default     = 2147483648
+}
+
+variable "freeable_memory_alarm_bytes" {
+  description = "Minimum freeable memory in bytes before triggering RDS alarm (default 512 MiB for db.t3.medium)"
+  type        = number
+  default     = 536870912
+}
+
+variable "connections_alarm_threshold" {
+  description = "Maximum active database connections before triggering RDS alarm"
+  type        = number
+  default     = 100
 }

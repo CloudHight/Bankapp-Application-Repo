@@ -28,7 +28,7 @@ resource "aws_cloudwatch_metric_alarm" "rds_high_cpu" {
   treat_missing_data  = "notBreaching"
 
   dimensions = {
-    DBInstanceIdentifier = aws_db_instance.bankapp.identifier
+    DBInstanceIdentifier = aws_db_instance.bankapp.id
   }
 
   tags = {
@@ -51,7 +51,7 @@ resource "aws_cloudwatch_metric_alarm" "rds_low_free_storage" {
   treat_missing_data  = "notBreaching"
 
   dimensions = {
-    DBInstanceIdentifier = aws_db_instance.bankapp.identifier
+    DBInstanceIdentifier = aws_db_instance.bankapp.id
   }
 
   tags = {
@@ -74,7 +74,7 @@ resource "aws_cloudwatch_metric_alarm" "rds_low_freeable_memory" {
   treat_missing_data  = "notBreaching"
 
   dimensions = {
-    DBInstanceIdentifier = aws_db_instance.bankapp.identifier
+    DBInstanceIdentifier = aws_db_instance.bankapp.id
   }
 
   tags = {
@@ -97,7 +97,7 @@ resource "aws_cloudwatch_metric_alarm" "rds_high_connections" {
   treat_missing_data  = "notBreaching"
 
   dimensions = {
-    DBInstanceIdentifier = aws_db_instance.bankapp.identifier
+    DBInstanceIdentifier = aws_db_instance.bankapp.id
   }
 
   tags = {
@@ -120,7 +120,7 @@ resource "aws_cloudwatch_metric_alarm" "rds_high_write_latency" {
   treat_missing_data  = "notBreaching"
 
   dimensions = {
-    DBInstanceIdentifier = aws_db_instance.bankapp.identifier
+    DBInstanceIdentifier = aws_db_instance.bankapp.id
   }
 
   tags = {
