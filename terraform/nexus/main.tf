@@ -6,6 +6,7 @@ resource "aws_instance" "nexus" {
   subnet_id                   = data.terraform_remote_state.network.outputs.private_subnet_ids[0]
   key_name                    = var.keypair
   user_data                   = file("userdata.sh")
+  iam_instance_profile = aws_iam_instance_profile.nexus.name
    
   tags = {
     Name = "${var.name}-nexus"
