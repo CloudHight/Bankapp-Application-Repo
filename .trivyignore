@@ -2,6 +2,7 @@
 # Every entry needs a matching row in security/EXCEPTIONS.md and an exp: date.
 # After that date the entry stops applying and the build fails again.
 #
+# Gate threshold: HIGH,CRITICAL. A finding with no exception fails the release.
 # Example:
 #
 # EX-001. Owner: name. Why: reason. Jira: CT-00.

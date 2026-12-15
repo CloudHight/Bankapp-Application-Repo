@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Deliberately vulnerable test fixture for verifying the Dependency-Check gate.
+  Do NOT add this module to the BankApp build and do NOT deploy its artifacts.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.motivalogic.bankapp.security</groupId>
+    <artifactId>security-gate-demo</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <owasp-dependency-check.version>12.1.0</owasp-dependency-check.version>
+        <nvd.api.key></nvd.api.key>
+        <!-- Override with -Ddemo.suppressions=suppressions-exception-active.xml etc. -->
+        <demo.suppressions>suppressions-vulnerable.xml</demo.suppressions>
+    </properties>
+
+    <dependencies>
+        <!-- Vulnerable on purpose: Log4Shell and follow-up CVEs, CVSS >= 7.0. -->
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-core</artifactId>
+            <version>2.14.1</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.owasp</groupId>
+                <artifactId>dependency-check-maven</artifactId>
+                <version>${owasp-dependency-check.version}</version>
+                <configuration>
+                    <!-- CVSS >= 7.0 (HIGH and CRITICAL) fails the gate. -->
+                    <failBuildOnCVSS>7</failBuildOnCVSS>
+                    <nvdApiKey>${nvd.api.key}</nvdApiKey>
+                    <nvdApiDelay>4000</nvdApiDelay>
+                    <ossindexAnalyzerEnabled>false</ossindexAnalyzerEnabled>
+                    <suppressionFiles>
+                        <suppressionFile>${project.basedir}/${demo.suppressions}</suppressionFile>
+                    </suppressionFiles>
+                    <formats>
+                        <format>HTML</format>
+                        <format>XML</format>
+                        <format>JSON</format>
+                    </formats>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

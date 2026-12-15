@@ -56,13 +56,22 @@ resource "aws_security_group" "sonarqube" {
   }
 }
 
-# ALB: HTTP in from the internet, 9000 out to the SonarQube instance only
+# ALB: HTTP and HTTPS in from the internet, 9000 out to the SonarQube instance only
 resource "aws_vpc_security_group_ingress_rule" "alb_http" {
   security_group_id = aws_security_group.alb.id
   description       = "HTTP from internet"
   cidr_ipv4         = "0.0.0.0/0"
   from_port         = 80
   to_port           = 80
+  ip_protocol       = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "alb_https" {
+  security_group_id = aws_security_group.alb.id
+  description       = "HTTPS from internet"
+  cidr_ipv4         = "0.0.0.0/0"
+  from_port         = 443
+  to_port           = 443
   ip_protocol       = "tcp"
 }
 
@@ -120,6 +129,22 @@ resource "aws_secretsmanager_secret_version" "sonarqube_db" {
   secret_string = random_password.db_password.result
 }
 
+resource "random_password" "admin_password" {
+  length           = 24
+  special          = true
+  override_special = "!#$%&*()-_=+[]{}<>:?"
+}
+
+resource "aws_secretsmanager_secret" "sonarqube_admin" {
+  name                    = "team11/sonarqube/admin-password"
+  recovery_window_in_days = 7
+}
+
+resource "aws_secretsmanager_secret_version" "sonarqube_admin" {
+  secret_id     = aws_secretsmanager_secret.sonarqube_admin.id
+  secret_string = random_password.admin_password.result
+}
+
 resource "aws_secretsmanager_secret" "sonarqube_jenkins_token" {
   name                    = "team11/sonarqube/jenkins-token"
   recovery_window_in_days = 7
@@ -152,6 +177,11 @@ resource "aws_iam_role_policy" "sonarqube_secrets_access" {
         Effect   = "Allow"
         Action   = ["secretsmanager:GetSecretValue"]
         Resource = aws_secretsmanager_secret.sonarqube_db.arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["secretsmanager:GetSecretValue"]
+        Resource = aws_secretsmanager_secret.sonarqube_admin.arn
       },
       {
         Effect   = "Allow"
@@ -206,13 +236,24 @@ resource "aws_instance" "sonarqube" {
 
   depends_on = [
     aws_secretsmanager_secret_version.sonarqube_db,
-    aws_iam_role_policy.sonarqube_secrets_access,             
+    aws_secretsmanager_secret_version.sonarqube_admin,
+    aws_iam_role_policy.sonarqube_secrets_access,
   ]
 }
 
 ############################################
-# ALB
+# DNS / SSL remote state & ALB
 ############################################
+data "terraform_remote_state" "dns_ssl" {
+  backend = "s3"
+  config = {
+    bucket  = "team11-digital-banking-tfstate-275755767148-eu-west-3"
+    key     = "team11/dns-ssl/terraform.tfstate"
+    region  = "eu-west-3"
+    profile = "team11"
+  }
+}
+
 resource "aws_lb" "sonarqube" {
   name               = "team11-sonarqube-alb"
   internal           = false
@@ -244,14 +285,32 @@ resource "aws_lb_target_group_attachment" "sonarqube" {
   port             = 9000
 }
 
+resource "aws_lb_listener" "https" {
+  load_balancer_arn = aws_lb.sonarqube.arn
+  port              = 443
+  protocol          = "HTTPS"
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+  certificate_arn   = data.terraform_remote_state.dns_ssl.outputs.acm_certificate_arn
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.sonarqube.arn
+  }
+}
+
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.sonarqube.arn
   port              = 80
   protocol          = "HTTP"
 
   default_action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.sonarqube.arn
+    type = "redirect"
+
+    redirect {
+      port        = "443"
+      protocol    = "HTTPS"
+      status_code = "HTTP_301"
+    }
   }
 }
 
