@@ -21,3 +21,16 @@ variable "key_name" {
   type        = string
   default     = "team11-keypair"
 }
+
+variable "dns_ssl_tfstate_bucket" {
+  description = "S3 bucket storing the dns-ssl Terraform remote state"
+  type        = string
+  default     = "team11-digital-banking-tfstate-275755767148-eu-west-3"
+}
+
+variable "dns_ssl_tfstate_key" {
+  description = "State key for the dns-ssl Terraform configuration"
+  type        = string
+  default     = "team11/dns-ssl/terraform.tfstate"
+}
+
