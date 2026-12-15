@@ -93,3 +93,9 @@ variable "connections_alarm_threshold" {
   type        = number
   default     = 100
 }
+
+variable "write_latency_alarm_threshold" {
+  description = "Maximum average write latency in seconds before triggering RDS alarm (default 0.02s = 20ms)"
+  type        = number
+  default     = 0.02
+}
