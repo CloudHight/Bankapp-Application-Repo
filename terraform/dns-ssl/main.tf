@@ -47,6 +47,10 @@ resource "aws_acm_certificate_validation" "wildcard" {
     for record in aws_route53_record.acm_validation :
     record.fqdn
   ]
+
+  depends_on = [
+    aws_route53_record.team11_delegation
+  ]
 }
 
 resource "aws_route53_record" "bankapp_alias" {
