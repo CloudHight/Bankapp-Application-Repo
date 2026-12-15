@@ -113,7 +113,7 @@ resource "aws_cloudwatch_metric_alarm" "rds_high_write_latency" {
   namespace           = "AWS/RDS"
   period              = 300
   statistic           = "Average"
-  threshold           = 0.02
+  threshold           = var.write_latency_alarm_threshold
   alarm_description   = "Triggers when BankApp RDS average write latency is >= 20ms for 10 minutes."
   alarm_actions       = [aws_sns_topic.rds_alerts.arn]
   ok_actions          = [aws_sns_topic.rds_alerts.arn]
