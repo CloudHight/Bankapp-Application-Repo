@@ -67,7 +67,7 @@ variable "allow_bastion_access" {
 variable "alarm_email" {
   description = "Optional email address to subscribe to RDS CloudWatch alert notifications"
   type        = string
-  default     = ""
+  default     = "Kachi.Henry.Leo@gmail.com"
 }
 
 variable "cpu_alarm_threshold" {
