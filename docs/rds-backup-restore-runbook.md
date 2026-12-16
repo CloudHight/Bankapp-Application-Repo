@@ -3,7 +3,7 @@
 ## Overview
 - **Database Instance:** `team11-bankapp-db` (MySQL `8.4`, `eu-west-3`, Multi-AZ, private subnets, encrypted, TLS enforced)
 - **Isolated Restore Instance:** `team11-bankapp-db-restore-test` (`db.t3.micro`, single-AZ, private subnets, no public access)
-- **Monitoring & Alerting:** CloudWatch alarms (`high-cpu`, `low-free-storage`, `low-freeable-memory`, `high-connections`, and `high-write-latency` with configurable `write_latency_alarm_threshold` defaulting to `0.02`) targeting `aws_db_instance.bankapp.identifier` in `eu-west-3`, publishing to SNS topic `team11-bankapp-rds-alerts` subscribed to `Kachi.Henry.Leo@gmail.com`
+- **Monitoring & Alerting:** CloudWatch alarms (`high-cpu`, `low-free-storage`, `low-freeable-memory`, `high-connections`, and `high-write-latency` with configurable `write_latency_alarm_threshold`) targeting `aws_db_instance.bankapp.identifier` in `eu-west-3`, publishing to SNS topic `team11-bankapp-rds-alerts` subscribed to `<ALERT_EMAIL>`
 
 ## RPO & RTO
 - **RPO:**
@@ -34,6 +34,7 @@ aws rds describe-db-snapshots \
   --query 'DBSnapshots[].{SnapshotId:DBSnapshotIdentifier,Status:Status,Encrypted:Encrypted,CreatedUTC:SnapshotCreateTime}' \
   --output table
   ```
+
 ## 2. Restore to an Isolated Test Instance
 ```Bash
 TEST_DB_ID="team11-bankapp-db-restore-test"
@@ -65,12 +66,21 @@ WAIT_SEC=$((END_EPOCH - START_EPOCH))
 echo "Restore available at (UTC): $END_UTC"
 echo "Restore wait time: $((WAIT_SEC / 60))m$((WAIT_SEC % 60))s"
 
+RESTORE_ENDPOINT=$(aws rds describe-db-instances \
+  --db-instance-identifier "$TEST_DB_ID" \
+  --region eu-west-3 \
+  --query 'DBInstances[0].Endpoint.Address' \
+  --output text)
+
+echo "Restore endpoint: $RESTORE_ENDPOINT"
+
 aws rds describe-db-instances \
   --db-instance-identifier "$TEST_DB_ID" \
   --region eu-west-3 \
   --query 'DBInstances[].{Id:DBInstanceIdentifier,Status:DBInstanceStatus,Class:DBInstanceClass,MultiAZ:MultiAZ,Public:PubliclyAccessible,Endpoint:Endpoint.Address}' \
   --output table
   ```
+
 ## 3. Verify Database Connectivity & Schema
 ```Bash
 aws secretsmanager get-secret-value \
@@ -79,12 +89,11 @@ aws secretsmanager get-secret-value \
   --query 'SecretString' \
   --output text
   ```
-#### Connect from an instance inside the VPC over TLS to the restored endpoint (team11-bankapp-db-restore-test.cnqyqqikwl9f.eu-west-3.rds.amazonaws.com):
-
+#### Connect from the Bastion over TLS to $RESTORE_ENDPOINT:
 ```Bash
-mysql -h "team11-bankapp-db-restore-test.cnqyqqikwl9f.eu-west-3.rds.amazonaws.com" \
+mysql -h "$RESTORE_ENDPOINT" \
   -P 3306 \
-  -u "bankapp_admin" \
+  -u "<DB_USERNAME>" \
   -p \
   --ssl-mode=REQUIRED \
   -e "
@@ -94,14 +103,15 @@ SHOW TABLES;
 SELECT @@require_secure_transport;
 "
 ```
+
 ## 4. Clean Up Temporary Test Instance
 ```Bash
 aws rds delete-db-instance \
-  --db-instance-identifier team11-bankapp-db-restore-test \
+  --db-instance-identifier "$TEST_DB_ID" \
   --skip-final-snapshot \
   --region eu-west-3
 
 aws rds wait db-instance-deleted \
-  --db-instance-identifier team11-bankapp-db-restore-test \
+  --db-instance-identifier "$TEST_DB_ID" \
   --region eu-west-3
   ```
