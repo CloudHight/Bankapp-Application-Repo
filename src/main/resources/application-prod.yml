@@ -38,5 +38,12 @@ bankapp:
     username: ${ACTUATOR_USERNAME}
     password: ${ACTUATOR_PASSWORD}
 
+# CT-58: do not expose the API map in production; dev and staging keep the defaults.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
 server:
   forward-headers-strategy: framework
