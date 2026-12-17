@@ -1,10 +1,8 @@
 #!/bin/bash
+
 # Reads the BankApp DB secret from Secrets Manager and writes it to an env file.
 # Runs on the app server at startup. No passwords are stored in code or in Git.
-# TLS: verifies the RDS certificate and hostname (sslMode=VERIFY_IDENTITY).
-#
-
-
+# TLS: verifies the RDS certificate and hostname (sslMode=VERIFY_IDENTITY)
 
 # Default is prod; for staging run:
 #   SECRET_NAME=team11/staging/rds/bankapp-credentials ./new_load-db-secret.sh
