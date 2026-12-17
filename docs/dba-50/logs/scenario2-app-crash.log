@@ -1,0 +1,17 @@
+========================================
+DBA-50 Scenario 2: Application Host Crash (Controlled Reboot)
+Instance: team11-docker-server (i-0b1e5ee883d80136a) | Region: eu-west-3
+========================================
+[PRE-CHECK] Current state:
+-----------------------------------------------
+|           DescribeInstanceStatus            |
++-----------------+----------+----------------+
+| InstanceStatus  |  State   | SystemStatus   |
++-----------------+----------+----------------+
+|  ok             |  running |  ok            |
++-----------------+----------+----------------+
+[START] Triggering controlled reboot at 2026-12-17T18:47:40Z
+[POLL] Waiting for i-0b1e5ee883d80136a to return to running + ok/ok...
+  18:47:58Z | state=running | system=ok | instance=ok
+[END] Recovered at 2026-12-17T18:47:58Z
+[RESULT] Actual Recovery Time (RTO): 18s (0m 18s)

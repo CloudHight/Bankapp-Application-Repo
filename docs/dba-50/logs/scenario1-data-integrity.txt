@@ -1,0 +1,26 @@
+=== DBA-50 Post-Recovery Data & Infrastructure Integrity Check ===
+Timestamp (UTC): 2026-12-17T18:59:59Z
+
+--- Prod RDS Instance State ---
+-------------------------------------------------------------------------------
+|                             DescribeDBInstances                             |
++-------------+---------------------------------------------------------------+
+|  AZ         |  eu-west-3a                                                   |
+|  Endpoint   |  team11-bankapp-db.cnqyqqikwl9f.eu-west-3.rds.amazonaws.com   |
+|  ID         |  team11-bankapp-db                                            |
+|  MultiAZ    |  True                                                         |
+|  Port       |  3306                                                         |
+|  SecondaryAZ|  eu-west-3b                                                   |
+|  Status     |  available                                                    |
++-------------+---------------------------------------------------------------+
+
+--- Manual Snapshot Integrity ---
+---------------------------------------------------------
+|                  DescribeDBSnapshots                  |
++-----------+-------------------------------------------+
+|  Created  |  2026-12-16T18:00:01.136000+00:00         |
+|  Encrypted|  True                                     |
+|  Engine   |  8.4.11                                   |
+|  ID       |  team11-bankapp-db-manual-20261216-1859   |
+|  Status   |  available                                |
++-----------+-------------------------------------------+
