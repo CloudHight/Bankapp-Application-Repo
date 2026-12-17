@@ -123,3 +123,6 @@ resource "aws_db_instance" "bankapp" {
     Name = "${local.name_prefix}-db"
   }
 }
+
+
+
