@@ -14,14 +14,41 @@ management:
       probes:
         enabled: true
       show-details: when-authorized
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
   info:
     env:
       enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${APP_ENVIRONMENT:local}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.5,0.95,0.99
+      slo:
+        http.server.requests: 100ms,250ms,500ms,1s,2s
+      minimum-expected-value:
+        http.server.requests: 1ms
+      maximum-expected-value:
+        http.server.requests: 10s
 
 info:
   app:
     name: ${spring.application.name}
     description: REST banking application
+
+bankapp:
+  actuator:
+    username: ${ACTUATOR_USERNAME:monitor}
+    password: ${ACTUATOR_PASSWORD:monitor-local-only}
+  demo:
+    failure-enabled: false
 
 springdoc:
   swagger-ui:

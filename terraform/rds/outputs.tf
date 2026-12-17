@@ -42,3 +42,8 @@ output "db_credentials_secret_name" {
   description = "Secrets Manager name storing BankApp DB connection details"
   value       = aws_secretsmanager_secret.db_credentials.name
 }
+
+output "rds_alerts_sns_topic_arn" {
+  description = "SNS topic ARN for BankApp RDS CloudWatch alarms"
+  value       = aws_sns_topic.rds_alerts.arn
+}
