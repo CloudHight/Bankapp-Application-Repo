@@ -27,7 +27,7 @@ resource "aws_secretsmanager_secret_version" "db_credentials" {
     dbname   = var.db_name
     username = var.db_username
     password = random_password.db_password.result
-    jdbc_url = "jdbc:mysql://${aws_db_instance.bankapp.address}:${aws_db_instance.bankapp.port}/${var.db_name}?useSSL=true&requireSSL=true"
+    jdbc_url = "jdbc:mysql://${aws_db_instance.bankapp.address}:${aws_db_instance.bankapp.port}/${var.db_name}"
   })
 }
 

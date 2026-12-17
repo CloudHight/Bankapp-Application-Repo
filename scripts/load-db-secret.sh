@@ -19,6 +19,7 @@ mkdir -p /etc/bankapp
 # Write only what the app needs (application-prod.yml reads these)
 cat > "$ENV_FILE" <<ENV
 DB_URL=$(echo "$SECRET" | jq -r .jdbc_url)?sslMode=REQUIRED
+DB_URL="$(echo "$SECRET" | jq -r .jdbc_url)?sslMode=VERIFY_IDENTITY&trustCertificateKeyStoreUrl=file:$TRUSTSTORE&trustCertificateKeyStoreType=PKCS12&trustCertificateKeyStorePassword=$TS_PASS"
 DB_USERNAME=$(echo "$SECRET" | jq -r .username)
 DB_PASSWORD=$(echo "$SECRET" | jq -r .password)
 ENV
