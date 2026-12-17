@@ -1,0 +1,42 @@
+========================================
+DBA-50 Scenario 1: RDS Multi-AZ Failover
+DB ID: team11-bankapp-db | Region: eu-west-3
+========================================
+[PRE-CHECK] Current state:
+-------------------------------------------------------------------------------
+|                             DescribeDBInstances                             |
++-------------+---------------------------------------------------------------+
+|  AZ         |  eu-west-3b                                                   |
+|  Endpoint   |  team11-bankapp-db.cnqyqqikwl9f.eu-west-3.rds.amazonaws.com   |
+|  SecondaryAZ|  eu-west-3a                                                   |
+|  Status     |  available                                                    |
++-------------+---------------------------------------------------------------+
+[START] Triggering --force-failover at 2026-12-17T18:39:45Z
+[POLL] Waiting for team11-bankapp-db to become available in new AZ...
+  18:40:06Z | status=rebooting | az=eu-west-3b
+  18:40:19Z | status=rebooting | az=eu-west-3b
+  18:40:32Z | status=rebooting | az=eu-west-3b
+  18:40:46Z | status=rebooting | az=eu-west-3b
+  18:40:59Z | status=rebooting | az=eu-west-3b
+  18:41:20Z | status=available | az=eu-west-3b
+[END] Recovered at 2026-12-17T18:41:21Z
+[RESULT] Actual Recovery Time (RTO): 95s (1m 35s)
+[EVENTS] Recent RDS events for team11-bankapp-db:
+-------------------------------------------------------------------------------------------
+|                                     DescribeEvents                                      |
++----------------------------------------------------+------------------------------------+
+|                       Message                      |               Time                 |
++----------------------------------------------------+------------------------------------+
+|  Multi-AZ instance failover started.               |  2026-12-17T18:41:50.279000+00:00  |
+|  DB instance restarted                             |  2026-12-17T18:42:10.067000+00:00  |
+|  DB instance restarted                             |  2026-12-17T18:42:15.781000+00:00  |
+|  The user requested a failover of the DB instance. |  2026-12-17T18:42:20.148000+00:00  |
+|  Multi-AZ instance failover completed              |  2026-12-17T18:42:20.148000+00:00  |
++----------------------------------------------------+------------------------------------+
+--------------------------------------------
+|            DescribeDBInstances           |
++------------+---------------+-------------+
+|     AZ     |  SecondaryAZ  |   Status    |
++------------+---------------+-------------+
+|  eu-west-3a|  eu-west-3b   |  available  |
++------------+---------------+-------------+

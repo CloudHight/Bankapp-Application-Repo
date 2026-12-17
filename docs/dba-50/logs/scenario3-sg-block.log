@@ -1,0 +1,130 @@
+========================================
+DBA-50 Scenario 3: Network / Security Group Block
+SG: team11-sonarqube-sg (sg-02014fa55ee7ff5b7) | Region: eu-west-3
+========================================
+[PRE-CHECK] Current ingress rules:
+[
+    {
+        "IpProtocol": "tcp",
+        "FromPort": 9000,
+        "ToPort": 9000,
+        "UserIdGroupPairs": [
+            {
+                "Description": "SonarQube UI and health check from ALB",
+                "UserId": "275755767148",
+                "GroupId": "sg-0b23f91d619a83161"
+            }
+        ],
+        "IpRanges": [],
+        "Ipv6Ranges": [],
+        "PrefixListIds": []
+    },
+    {
+        "IpProtocol": "tcp",
+        "FromPort": 22,
+        "ToPort": 22,
+        "UserIdGroupPairs": [
+            {
+                "Description": "SSH from bastion",
+                "UserId": "275755767148",
+                "GroupId": "sg-085961bc4b57f1b8f"
+            }
+        ],
+        "IpRanges": [],
+        "Ipv6Ranges": [],
+        "PrefixListIds": []
+    }
+]
+[ERROR] Could not find a simple IPv4 CIDR ingress rule on sg-02014fa55ee7ff5b7. Inspect IpPermissions above and pick a rule manually.
+========================================
+DBA-50 Scenario 3: Network / Security Group Block
+SG: team11-sonarqube-sg (sg-02014fa55ee7ff5b7) | Blocked Source SG: sg-0b23f91d619a83161 (tcp/9000)
+========================================
+[PRE-CHECK] Current ingress rules:
+[
+    {
+        "IpProtocol": "tcp",
+        "FromPort": 9000,
+        "ToPort": 9000,
+        "UserIdGroupPairs": [
+            {
+                "Description": "SonarQube UI and health check from ALB",
+                "UserId": "275755767148",
+                "GroupId": "sg-0b23f91d619a83161"
+            }
+        ],
+        "IpRanges": [],
+        "Ipv6Ranges": [],
+        "PrefixListIds": []
+    },
+    {
+        "IpProtocol": "tcp",
+        "FromPort": 22,
+        "ToPort": 22,
+        "UserIdGroupPairs": [
+            {
+                "Description": "SSH from bastion",
+                "UserId": "275755767148",
+                "GroupId": "sg-085961bc4b57f1b8f"
+            }
+        ],
+        "IpRanges": [],
+        "Ipv6Ranges": [],
+        "PrefixListIds": []
+    }
+]
+[START] Revoking ingress (tcp port 9000 from source SG sg-0b23f91d619a83161) at 2026-12-17T18:55:55Z
+[BLOCKED] Rule removed. Verifying absence in SG...
+[
+    {
+        "IpProtocol": "tcp",
+        "FromPort": 22,
+        "ToPort": 22,
+        "UserIdGroupPairs": [
+            {
+                "Description": "SSH from bastion",
+                "UserId": "275755767148",
+                "GroupId": "sg-085961bc4b57f1b8f"
+            }
+        ],
+        "IpRanges": [],
+        "Ipv6Ranges": [],
+        "PrefixListIds": []
+    }
+]
+[RECOVERY] Restoring ingress rule (tcp port 9000 from source SG sg-0b23f91d619a83161)...
+[END] Restored at 2026-12-17T18:56:06Z
+[RESULT] Actual Recovery Time (RTO): 11s (11s)
+[POST-CHECK] Restored ingress rules:
+[
+    {
+        "IpProtocol": "tcp",
+        "FromPort": 9000,
+        "ToPort": 9000,
+        "UserIdGroupPairs": [
+            {
+                "Description": "SonarQube UI and health check from ALB",
+                "UserId": "275755767148",
+                "GroupId": "sg-0b23f91d619a83161"
+            }
+        ],
+        "IpRanges": [],
+        "Ipv6Ranges": [],
+        "PrefixListIds": []
+    },
+    {
+        "IpProtocol": "tcp",
+        "FromPort": 22,
+        "ToPort": 22,
+        "UserIdGroupPairs": [
+            {
+                "Description": "SSH from bastion",
+                "UserId": "275755767148",
+                "GroupId": "sg-085961bc4b57f1b8f"
+            }
+        ],
+        "IpRanges": [],
+        "Ipv6Ranges": [],
+        "PrefixListIds": []
+    }
+]
