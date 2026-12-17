@@ -11,7 +11,7 @@ resource "aws_lb_target_group" "lb-tg-production" {
     timeout             = 10
     healthy_threshold   = 3
     unhealthy_threshold = 5
-    path                = "/actuator/health"
+    path                = "/actuator/health/liveness"
     matcher             = "200"
 
   }
@@ -71,6 +71,16 @@ resource "aws_launch_template" "production_lt" {
     data.terraform_remote_state.network.outputs.application_security_group_id
   ]
   key_name = var.keypair
+
+  iam_instance_profile {
+    name = "team11-bankapp-app-profile"
+  }
+
+  user_data = base64encode(templatefile("${path.module}/user_data.sh.tpl", {
+    region       = "eu-west-3"
+    image        = var.app_image
+    db_secret_id = "team11/rds/bankapp-credentials"
+  }))
 }
 
 #Create AutoScaling Group
