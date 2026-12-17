@@ -5,7 +5,7 @@
 # TLS: verifies the RDS certificate and hostname (sslMode=VERIFY_IDENTITY)
 
 # Default is prod; for staging run:
-#   SECRET_NAME=team11/staging/rds/bankapp-credentials ./new_load-db-secret.sh
+#   SECRET_NAME=team11/staging/rds/bankapp-credentials ./load-db-secret.sh
 
 set -euo pipefail
 umask 077   # every file this script creates is readable by root only
@@ -44,7 +44,7 @@ for CERT in "$TMP_DIR"/cert-*; do
 done
 
 rm -rf "$TMP_DIR"
-chmod 600 "$TRUSTSTORE"
+chmod 644 "$TRUSTSTORE"
 
 # 3. Write only what the app needs (all SSL settings are added here, in one place)
 JDBC_URL=$(echo "$SECRET" | jq -r .jdbc_url)
