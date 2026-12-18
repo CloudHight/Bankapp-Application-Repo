@@ -11,9 +11,9 @@
 
 Three controlled fault-injection scenarios were executed against AWS infrastructure in `eu-west-3` to validate resilience, recovery objectives, and operational readiness:
 
-1. **Scenario 1 — Database Unavailability (Multi-AZ RDS Failover):** Passed (`95s` RTO vs. `300s` target).
-2. **Scenario 2 — Application Host Crash (Controlled EC2 Reboot):** Passed (`18s` RTO vs. `120s` target).
-3. **Scenario 3 — Network / Security Group Block (ALB-to-SonarQube Ingress Rule):** Passed (`11s` RTO vs. `60s` target).
+1. **Scenario 1 - Database Unavailability (Multi-AZ RDS Failover):** Passed (`95s` RTO vs. `300s` target).
+2. **Scenario 2 - Application Host Crash (Controlled EC2 Reboot):** Passed (`18s` RTO vs. `120s` target).
+3. **Scenario 3 - Network / Security Group Block (ALB-to-SonarQube Ingress Rule):** Passed (`11s` RTO vs. `60s` target).
 
 ---
 
@@ -35,14 +35,14 @@ Three controlled fault-injection scenarios were executed against AWS infrastruct
 - **Evidence Artifacts:**
   - Scripts: `scripts/scenario1-rds-failover.sh`, `scripts/scenario2-app-crash.sh`, `scripts/scenario3-sg-block.sh`
   - Logs: `logs/baseline-rds.txt`, `logs/baseline-snapshot.txt`, `logs/scenario1-rds-failover.log`, `logs/scenario1-data-integrity.txt`, `logs/scenario2-app-crash.log`, `logs/scenario3-sg-block.log`
-  - Screenshots: `screenshots/scenario1-rds-events.png`, `screenshots/scenario2-app-recovered.png`, `screenshots/scenario3-sg-recovered.png`
+  - Screenshots: `screenshots/scenario1-rds-events.png`, `screenshots/scenario2-app-recovered.png`, `screenshots/scenario3-sg-block.png`
 
 ---
 
 ## 4. Causes, Failure Modes & Observations
 
 - **RDS Failover:** Forced failover caused brief database unavailability while promoting the standby instance and updating DNS/endpoint routing. Note that CLI polling observed `az=eu-west-3b` at `18:41:20Z` before a subsequent check confirmed `AZ=eu-west-3a`, showing brief read-after-write/metadata lag during state transitions.
-- **Application Host Crash:** Rebooting the EC2 instance temporarily interrupts local container/service execution until the OS and services finish booting; automated container restart policies and health checks are essential so workloads come back without manual intervention.
+- **Application Host Crash:** Rebooting the EC2 instance temporarily interrupts local container/service execution until the OS and services finish booting; automated container restart policies and health checks are essential so workloads come back without manual intervention. This measured host recovery only (EC2 status ok/ok), and application-level recovery will be verified once the app is deployed (DBA-37).
 - **Security Group Drift / Block:** Removing an ingress rule immediately severs allowed traffic paths (such as ALB health checks and UI traffic on port `9000`), causing outages even when underlying compute and services are healthy.
 
 ---
