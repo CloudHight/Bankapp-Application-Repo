@@ -23,7 +23,7 @@ terraform {
 }
 
 provider "aws" {
-  region = var.aws_region
+  region  = var.aws_region
   profile = "team11"
 
   default_tags {
@@ -32,7 +32,7 @@ provider "aws" {
       Team        = "team11"
       Environment = var.environment
       ManagedBy   = "Terraform"
-      Ticket      = "DBA-22"
+      Ticket      = "DBA-53"
       owner       = "kachi"
     }
   }

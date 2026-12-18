@@ -1,0 +1,16 @@
+{
+    "Id": "team11-bankapp-db",
+    "Engine": "8.4.11",
+    "AZ": "eu-west-3a",
+    "SecondaryAZ": "eu-west-3b",
+    "MultiAZ": true,
+    "Public": false,
+    "Encrypted": true,
+    "DeletionProtection": true,
+    "BackupDays": 7,
+    "Window": "sun:03:30-sun:04:30",
+    "Endpoint": "team11-bankapp-db.cnqyqqikwl9f.eu-west-3.rds.amazonaws.com",
+    "VpcSGs": [
+        "sg-0371878cc289c9bd3"
+    ]
+}
