@@ -1,0 +1,37 @@
+[
+    {
+        "GroupId": "sg-0371878cc289c9bd3",
+        "GroupName": "team11-bankapp-rds-sg",
+        "Ingress": [
+            {
+                "IpProtocol": "tcp",
+                "FromPort": 3306,
+                "ToPort": 3306,
+                "UserIdGroupPairs": [
+                    {
+                        "Description": "MySQL from BankApp application security group",
+                        "UserId": "275755767148",
+                        "GroupId": "sg-087f5e66f516ef07f"
+                    }
+                ],
+                "IpRanges": [],
+                "Ipv6Ranges": [],
+                "PrefixListIds": []
+            }
+        ],
+        "Egress": [
+            {
+                "IpProtocol": "-1",
+                "UserIdGroupPairs": [],
+                "IpRanges": [
+                    {
+                        "Description": "Allow outbound traffic",
+                        "CidrIp": "0.0.0.0/0"
+                    }
+                ],
+                "Ipv6Ranges": [],
+                "PrefixListIds": []
+            }
+        ]
+    }
+]

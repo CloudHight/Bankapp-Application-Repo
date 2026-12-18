@@ -6,7 +6,7 @@ resource "random_password" "db_password" {
 
 resource "aws_secretsmanager_secret" "db_credentials" {
   name                    = "${var.project_prefix}/rds/bankapp-credentials"
-  description             = "Database credentials and connection metadata for BankApp RDS PostgreSQL"
+  description             = "Database credentials and connection metadata for BankApp RDS MySQL"
   recovery_window_in_days = 7
 }
 
@@ -81,31 +81,31 @@ resource "aws_db_parameter_group" "bankapp" {
 }
 
 resource "aws_db_instance" "bankapp" {
-  identifier                  = "${var.project_prefix}-bankapp-db"
-  engine                      = "mysql"
-  engine_version              = var.db_engine_version
-  instance_class              = var.db_instance_class
-  allocated_storage           = var.allocated_storage
-  max_allocated_storage       = var.max_allocated_storage
-  storage_type                = "gp3"
-  storage_encrypted           = true
-  db_name                     = var.db_name
-  username                    = var.db_username
-  password                    = random_password.db_password.result
-  port                        = 3306
-  multi_az                    = true
-  publicly_accessible         = false
-  db_subnet_group_name        = aws_db_subnet_group.bankapp.name
-  vpc_security_group_ids      = [aws_security_group.rds.id]
-  parameter_group_name        = aws_db_parameter_group.bankapp.name
-  backup_retention_period     = var.backup_retention_period
-  backup_window               = "02:00-03:00"
-  maintenance_window          = "sun:03:30-sun:04:30"
-  deletion_protection         = false
-  skip_final_snapshot         = false
-  final_snapshot_identifier   = "${var.project_prefix}-bankapp-final-snapshot"
-  copy_tags_to_snapshot       = true
-  auto_minor_version_upgrade  = true
+  identifier                 = "${var.project_prefix}-bankapp-db"
+  engine                     = "mysql"
+  engine_version             = var.db_engine_version
+  instance_class             = var.db_instance_class
+  allocated_storage          = var.allocated_storage
+  max_allocated_storage      = var.max_allocated_storage
+  storage_type               = "gp3"
+  storage_encrypted          = true
+  db_name                    = var.db_name
+  username                   = var.db_username
+  password                   = random_password.db_password.result
+  port                       = 3306
+  multi_az                   = true
+  publicly_accessible        = false
+  db_subnet_group_name       = aws_db_subnet_group.bankapp.name
+  vpc_security_group_ids     = [aws_security_group.rds.id]
+  parameter_group_name       = aws_db_parameter_group.bankapp.name
+  backup_retention_period    = var.backup_retention_period
+  backup_window              = "02:00-03:00"
+  maintenance_window         = "sun:03:30-sun:04:30"
+  deletion_protection        = true
+  skip_final_snapshot        = false
+  final_snapshot_identifier  = "${var.project_prefix}-bankapp-final-snapshot"
+  copy_tags_to_snapshot      = true
+  auto_minor_version_upgrade = true
 
   tags = {
     Name = "${var.project_prefix}-bankapp-db"
