@@ -8,3 +8,7 @@ variable "name" {
 variable "domain" {
   default = "bankapp-team11.everythingops.io"
 }
+variable "app_image" {
+  description = "Full ECR image URI to deploy"
+  type        = string
+}
